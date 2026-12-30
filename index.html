@@ -1,0 +1,3408 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ぷよスカイフォール | Puyo Skyfall | 噗哟天降</title>
+<style>
+:root{
+  --navy:#1a154c; --navy2:#262068; --panel:#27216e; --panel2:#352e8c;
+  --yellow:#ffdc3d; --orange:#ff8c1a; --red:#ff425b; --blue:#3898ff; --green:#3cd866; --pink:#ff70c8; --white:#fffef9;
+  --gold1:#fff199; --gold2:#f5a623; --gold3:#9c5100;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:#54c4ff; color:var(--white); overflow:hidden;
+  font-family:"Hiragino Maru Gothic ProN","Rounded Mplus 1c","BIZ UDGothic","Yu Gothic UI","Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  user-select:none;-webkit-user-select:none; touch-action:manipulation;
+}
+/* ---------- classic Puyo Puyo fantasy sky world background ---------- */
+#bg-world{
+  position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  background:linear-gradient(180deg,#2694f8 0%,#63d0ff 42%,#c5f5ff 68%,#fff2c2 86%,#ffe094 100%);
+  transition:filter .55s ease, background .55s ease;
+}
+body.danger-bg #bg-world{
+  filter:hue-rotate(-48deg) saturate(1.42) brightness(.86);
+}
+#bg-danger-vignette{
+  position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse at center, transparent 48%, rgba(255,32,70,.38) 100%);
+  transition:opacity .35s ease;
+}
+body.danger-bg #bg-danger-vignette{
+  opacity:1;
+  animation:pinchPulse .52s ease-in-out infinite alternate;
+}
+@keyframes pinchPulse{from{opacity:.5}to{opacity:1}}
+#bg-sunburst{
+  position:absolute;left:50%;top:38%;width:220vmax;height:220vmax;
+  transform:translate(-50%,-50%);
+  background:repeating-conic-gradient(from 0deg, rgba(255,255,255,.15) 0deg 8deg, rgba(255,255,255,0) 8deg 16deg);
+  animation:spinRays 72s linear infinite;
+}
+#bg-dots{
+  position:absolute;inset:0;opacity:.16;
+  background-image:radial-gradient(#ffffff 2.2px, transparent 2.4px);
+  background-size:28px 28px;
+}
+@keyframes spinRays{to{transform:translate(-50%,-50%) rotate(360deg)}}
+#bg-scene{position:absolute;inset:0;width:100%;height:100%}
+.sun-bob{animation:sunBob 3s ease-in-out infinite alternate;transform-origin:140px 92px}
+@keyframes sunBob{from{transform:translateY(-4px) rotate(-4deg) scale(.98)}to{transform:translateY(5px) rotate(4deg) scale(1.04)}}
+.cloud-drift-1{animation:cDrift1 36s linear infinite}
+.cloud-drift-2{animation:cDrift2 48s linear infinite}
+.cloud-drift-3{animation:cDrift3 30s linear infinite}
+@keyframes cDrift1{from{transform:translateX(-220px)}to{transform:translateX(1380px)}}
+@keyframes cDrift2{from{transform:translateX(1350px)}to{transform:translateX(-260px)}}
+@keyframes cDrift3{from{transform:translateX(-280px)}to{transform:translateX(1360px)}}
+.castle-float{animation:castleFloat 4.2s ease-in-out infinite alternate}
+@keyframes castleFloat{from{transform:translateY(-5px)}to{transform:translateY(6px)}}
+.blimp-fly{animation:blimpFly 40s linear infinite}
+@keyframes blimpFly{from{transform:translateX(1340px) translateY(0)}50%{transform:translateX(560px) translateY(-12px)}to{transform:translateX(-280px) translateY(4px)}}
+.tree-sway{animation:sway 3s ease-in-out infinite alternate;transform-origin:bottom center}
+@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.peek-hop-1{animation:peekHop 1.45s cubic-bezier(.28,.84,.42,1) infinite}
+.peek-hop-2{animation:peekHop 1.85s cubic-bezier(.28,.84,.42,1) .4s infinite}
+.peek-hop-3{animation:peekHop 1.3s cubic-bezier(.28,.84,.42,1) .8s infinite}
+.peek-hop-4{animation:peekHop 1.65s cubic-bezier(.28,.84,.42,1) .2s infinite}
+@keyframes peekHop{0%,100%{transform:translateY(5px) scale(1.08,.9)}45%{transform:translateY(-22px) scale(.93,1.08)}}
+#bg-canvas,#fx-overlay{position:fixed;inset:0;pointer-events:none}
+#bg-canvas{z-index:0}
+#fx-overlay{z-index:30}
+/* ---------- layout ---------- */
+#app{position:relative;z-index:2;display:flex;flex-direction:column;height:100dvh}
+header{
+  display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding:.2rem .7rem;min-height:36px;
+  background:linear-gradient(180deg,rgba(44,34,116,.95),rgba(24,18,74,.94));
+  border-bottom:3px solid var(--yellow);box-shadow:0 4px 12px rgba(12,8,40,.38), inset 0 1px 0 rgba(255,255,255,.28);
+}
+.logo-mini{display:flex;align-items:center;gap:.38rem;font-weight:900;letter-spacing:.5px;font-size:1rem;white-space:nowrap;text-shadow:0 2px 0 #090724}
+.logo-mini .mini-puyo{
+  width:18px;height:17px;border-radius:52% 52% 45% 45%;display:inline-block;position:relative;flex-shrink:0;
+  background:radial-gradient(circle at 34% 28%,#a8ffb0,#28c74b 62%,#167a2e);
+  border:1.5px solid #162447;box-shadow:inset 2px 3px 4px rgba(255,255,255,.65);
+}
+.logo-mini .mini-puyo::before,.logo-mini .mini-puyo::after{
+  content:"";position:absolute;top:5px;width:4px;height:5px;border-radius:50%;background:#fff;border:1px solid #162447;
+}
+.logo-mini .mini-puyo::before{left:3px}.logo-mini .mini-puyo::after{right:3px}
+.logo-mini b{color:var(--yellow)}
+.top-right{display:flex;gap:.32rem;align-items:center}
+button{
+  font:inherit;color:var(--white);
+  background:linear-gradient(180deg,#4c44b8,#2d2782);
+  border:2px solid #8a86ff;border-radius:10px;
+  box-shadow:0 3px 0 #16124d, inset 0 1px 0 rgba(255,255,255,.35);
+  padding:.22rem .58rem;cursor:pointer;touch-action:manipulation;font-size:.8rem;font-weight:800;line-height:1.2;
+  transition:transform .08s, filter .12s;
+}
+button:hover{filter:brightness(1.1)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #16124d}
+button.act{
+  background:linear-gradient(180deg,#ffea75,#ffb612);color:#2c1500;border-color:#fff6bf;
+  box-shadow:0 3px 0 #a35a00, inset 0 1px 0 #fff;font-weight:900;
+}
+button.big{
+  font-size:1.04rem;padding:.45rem 1.3rem;border-radius:14px;
+  background:linear-gradient(180deg,#ffee78,#ffa514);color:#2d1500;border:2.5px solid #fff7c2;
+  box-shadow:0 4px 0 #9e5000, 0 7px 16px rgba(0,0,0,.3), inset 0 2px 0 #fff;font-weight:900;
+}
+button.big:active{transform:translateY(3px);box-shadow:0 1px 0 #9e5000}
+button.ghost{background:rgba(32,26,90,.78);border-color:#7470d8;box-shadow:none}
+.screen{flex:1;min-height:0;position:relative}
+.hidden{display:none!important}
+/* ---------- title ---------- */
+#sc-title{display:flex;flex-direction:column;align-items:center;gap:.44rem;padding:.45rem .8rem;overflow:auto}
+.biglogo{display:flex;gap:.26rem;align-items:center;margin-top:.12rem;flex-wrap:wrap;justify-content:center}
+.puyoword{
+  width:2.55rem;height:2.45rem;border-radius:52% 52% 45% 45%;display:flex;align-items:flex-end;justify-content:center;
+  padding-bottom:.2rem;font-weight:900;font-size:1.05rem;color:#fff;text-shadow:0 2px 0 rgba(16,12,48,.85),-1px -1px 0 rgba(16,12,48,.65),1px -1px 0 rgba(16,12,48,.65);
+  border:2.5px solid #181342;position:relative;
+  box-shadow:inset -4px -5px 0 rgba(0,0,0,.22), inset 4px 5px 7px rgba(255,255,255,.65), 0 5px 0 rgba(18,14,56,.58);
+  animation:logoBounce 1.65s ease-in-out infinite;
+}
+.puyoword::before,.puyoword::after{
+  content:"";position:absolute;top:5px;width:9px;height:11px;border-radius:50%;
+  background:radial-gradient(circle at 52% 58%,#181342 36%,#fff 39%);border:1.5px solid #181342;
+}
+.puyoword::before{left:7px}.puyoword::after{right:7px}
+.puyoword.sp{width:.55rem;background:none!important;border:none!important;box-shadow:none!important;animation:none!important}
+.puyoword.sp::before,.puyoword.sp::after{display:none}
+@keyframes logoBounce{0%,100%{transform:translateY(0) scale(1,1)}38%{transform:translateY(-8px) scale(.93,1.08)}72%{transform:translateY(2px) scale(1.07,.93)}}
+.g1{background:radial-gradient(circle at 35% 24%,#b0ffba,#2ecc50 58%,#168032)}
+.g2{background:radial-gradient(circle at 35% 24%,#fff7a8,#f8be00 58%,#b87800)}
+.g3{background:radial-gradient(circle at 35% 24%,#ffb3ba,#f53b52 58%,#a31628)}
+.g4{background:radial-gradient(circle at 35% 24%,#b5e6ff,#2e88ff 58%,#154da6)}
+.bigtitle{
+  font-size:clamp(1.35rem,4.5vw,2.35rem);font-weight:900;letter-spacing:1.5px;color:#ffe84d;
+  text-shadow:0 3px 0 #c95800, -2.5px -2.5px 0 #181342, 2.5px -2.5px 0 #181342, -2.5px 3px 0 #181342, 2.5px 3px 0 #181342, 0 7px 14px rgba(0,0,0,.38);
+}
+#tagline{
+  font-size:.85rem;font-weight:800;color:#fff;
+  background:linear-gradient(180deg,rgba(42,32,110,.92),rgba(22,18,68,.92));
+  border:2px solid #ffdc3d;border-radius:999px;padding:.2rem .95rem;
+  box-shadow:0 3px 10px rgba(0,0,0,.28);
+}
+.rowline{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;justify-content:center}
+input{
+  font:inherit;font-weight:700;background:rgba(18,14,58,.94);border:2.5px solid #8a86ff;border-radius:11px;
+  color:var(--white);padding:.36rem .65rem;width:10rem;font-size:.9rem;box-shadow:inset 0 2px 6px rgba(0,0,0,.48);
+}
+input:focus{outline:none;border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,220,61,.38)}
+.panel{
+  background:linear-gradient(180deg,rgba(36,30,102,.94),rgba(19,16,60,.95));
+  border:2.5px solid #807cf8;border-radius:16px;padding:.54rem .8rem;
+  box-shadow:0 5px 0 rgba(12,10,42,.58), 0 8px 22px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.22);
+}
+.panel h3{font-size:.95rem;margin-bottom:.35rem;display:flex;align-items:center;gap:.4rem;color:var(--yellow);text-shadow:1px 1px 0 #000}
+.panel h3::before{content:"👑"}
+#rank-list{display:flex;flex-direction:column;gap:.24rem;min-width:min(92vw,320px)}
+.rankrow{display:flex;align-items:center;gap:.5rem;font-size:.85rem;padding:.12rem .28rem;border-radius:7px}
+.rk{min-width:2.8em;text-align:center;border-radius:6px;font-weight:900;font-size:.72rem;padding:.1em .32em;border:1px solid #889;color:#ccd;background:#2a2868}
+.rk.r1{color:#221;background:var(--yellow);border-color:#fff}
+.rk.r2{color:#222;background:#dce2f5;border-color:#fff}
+.rk.r3{color:#221;background:var(--orange);border-color:#ffd09e}
+.rankrow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.rankrow .sc{font-variant-numeric:tabular-nums;font-weight:900;color:#ffe680}
+.help{font-size:.78rem;max-width:36rem;line-height:1.55}
+.padhint{
+  font-size:.72rem;max-width:36rem;line-height:1.45;text-align:center;
+  background:rgba(22,18,70,.85);border:1.5px solid #6a66d4;border-radius:10px;padding:.24rem .7rem;
+}
+#plays-info{background:rgba(22,18,70,.84);padding:.14rem .68rem;border-radius:999px;font-weight:700;border:1.5px solid #6a66d4}
+.padsel{outline:3px solid var(--yellow)!important;outline-offset:2px;box-shadow:0 0 18px #ffdc3dcc!important}
+#pad-badge{font-size:1rem;line-height:1;cursor:default}
+/* ---------- select ---------- */
+#sc-select{display:flex;flex-direction:column;padding:.35rem .65rem;gap:.45rem;min-height:0}
+.selhead{
+  display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;
+  background:linear-gradient(180deg,rgba(36,30,104,.94),rgba(22,18,70,.94));
+  border:2.5px solid #ffdc3d;border-radius:14px;padding:.32rem .68rem;
+  box-shadow:0 4px 0 rgba(14,10,44,.55);
+}
+.selhead h2{font-size:1.06rem;color:var(--yellow);text-shadow:0 2px 0 #120e38;flex:1}
+#opp-grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.52rem;align-content:start;padding:.12rem .12rem .55rem}
+.oppcard{
+  background:linear-gradient(180deg,rgba(46,40,122,.95),rgba(24,20,76,.96));
+  border:2.5px solid #7975f0;border-radius:15px;padding:.48rem .42rem;text-align:center;cursor:pointer;position:relative;
+  box-shadow:0 4px 0 rgba(14,11,46,.68), inset 0 1px 0 rgba(255,255,255,.22);transition:transform .12s, border-color .12s;
+}
+.oppcard:hover{transform:translateY(-2px);border-color:var(--yellow)}
+.oppcard:active{transform:scale(.96)}
+.oppcard .face{font-size:2rem;line-height:1.15;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.oppcard .onm{font-size:.86rem;font-weight:800;margin-top:.12rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oppcard .stars{color:var(--yellow);font-size:.72rem;letter-spacing:1px;text-shadow:0 1px 0 #000}
+.oppcard .rec{font-size:.68rem;opacity:.88;font-weight:700;color:#c2d2ff}
+.oppcard.beaten{border-color:var(--green);box-shadow:0 4px 0 rgba(16,66,38,.75)}
+.oppcard.lockhint::after{content:"👑";position:absolute;top:4px;right:6px;font-size:.85rem}
+/* ---------- battle ---------- */
+#sc-battle{display:grid;grid-template-columns:clamp(104px,13vw,200px) minmax(0,auto) minmax(0,auto) clamp(132px,17vw,232px);
+  gap:.28rem .5rem;padding:.12rem .5rem 0;min-height:0}
+.col{min-width:0;min-height:0;display:flex;flex-direction:column;gap:.28rem}
+.lvbox{
+  display:flex;align-items:center;gap:.45rem;
+  background:linear-gradient(180deg,rgba(40,34,112,.94),rgba(22,18,68,.94));
+  border:2.5px solid #ffdc3d;border-radius:999px;padding:.1rem .55rem .1rem .45rem;align-self:flex-start;
+  box-shadow:0 3px 0 rgba(12,9,40,.58);
+}
+.lvcircle{width:44px;height:44px;border-radius:50%;border:3px solid var(--yellow);display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:1.3rem;color:var(--yellow);background:radial-gradient(circle at 35% 30%,#443db0,#191552);position:relative;text-shadow:0 2px 0 #000}
+.lvcircle .lvface{position:absolute;top:1px;font-size:.8rem}
+.lvlabel{font-weight:900;font-size:.96rem;color:var(--yellow);text-shadow:1px 2px 0 #000}
+.pvlabel{
+  font-size:.68rem;font-weight:900;letter-spacing:1px;
+  background:linear-gradient(180deg,#ffea75,#ffb314);color:#2b1400;border:1.5px solid #fff5b8;
+  border-radius:8px;padding:.05rem .52rem;align-self:flex-start;box-shadow:0 2px 0 #8f4b00;
+}
+.pvcanvas{
+  background:radial-gradient(circle at 50% 30%,#2d2882,#131040);
+  border:3px solid #ffdc3d;border-radius:12px;
+  box-shadow:0 0 0 2px #1c154a, 0 4px 0 rgba(12,10,42,.65), inset 0 2px 8px rgba(0,0,0,.55);
+}
+#talk-panel{
+  flex:1;min-height:0;display:flex;flex-direction:column;position:relative;
+  background:linear-gradient(180deg,rgba(32,27,94,.93),rgba(16,13,52,.95));
+  border:2.5px solid #7975f0;border-radius:13px;padding:.34rem .45rem;overflow:hidden;
+  box-shadow:0 4px 0 rgba(12,10,42,.58);
+}
+#talk-panel::before{content:"✦";position:absolute;top:2px;left:6px;color:#ffe680;font-size:.65rem}
+#talk-panel::after{content:"✦";position:absolute;top:6px;right:8px;color:#ff9ce3;font-size:.8rem}
+#talk-title{color:var(--yellow);font-weight:900;font-size:.88rem;text-shadow:1px 2px 0 #000;margin-bottom:.16rem;padding-left:.4rem}
+#talk-list{flex:1;overflow:hidden;font-size:clamp(.62rem,1.55vh,.78rem);line-height:1.48;display:flex;flex-direction:column}
+#talk-list div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.dot{font-weight:900;margin-right:.3em}
+#col-c,#col-o{align-items:center;justify-content:flex-start;gap:.16rem}
+#vs,#vs-2{
+  display:flex;align-items:center;gap:.38rem;font-size:.82rem;font-weight:800;min-height:1.3rem;
+  background:linear-gradient(180deg,rgba(36,30,104,.94),rgba(20,17,64,.94));
+  border:2px solid #7a76f2;border-radius:999px;padding:.05rem .58rem;
+  box-shadow:0 2px 6px rgba(0,0,0,.3);
+}
+#vs .vf,#vs-2 .vf{font-size:1.18rem}
+#vs .vsv{color:#ff6b7a;font-weight:900;text-shadow:0 1px 0 #000}
+#opp2-chain{margin-left:.25rem;font-weight:900;color:var(--yellow);font-size:.92rem;text-shadow:1px 2px 0 #000;white-space:nowrap}
+/* Classic Puyo Puyo Ojama Warning Tray (予告ぷよ) */
+.ojama-tray{
+  display:flex;align-items:center;justify-content:center;gap:.24rem;
+  min-height:22px;height:22px;width:100%;padding:0 .45rem;
+  background:linear-gradient(180deg,rgba(18,14,56,.92),rgba(28,24,80,.9));
+  border:2px solid #6c68df;border-radius:999px;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.55), 0 2px 0 rgba(12,10,40,.5);
+  overflow:hidden;transition:border-color .2s, box-shadow .2s;
+}
+.ojama-tray.has-ojama{
+  border-color:#ff6b7a;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.55), 0 0 12px rgba(255,82,99,.55);
+}
+.ojama-tray.offset-flash{
+  border-color:#5be37d;
+  box-shadow:0 0 16px rgba(91,227,125,.9);
+}
+.oj-empty{font-size:.64rem;font-weight:800;color:rgba(190,206,255,.45);letter-spacing:.6px}
+.oj-ic{
+  display:inline-flex;align-items:center;justify-content:center;font-size:.82rem;line-height:1;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.6));
+  animation:ojBob .7s ease-in-out infinite alternate;
+}
+.oj-orb{
+  width:13px;height:13px;border-radius:50%;display:inline-block;
+  background:radial-gradient(circle at 32% 28%,#fff,#d8ebff 55%,#7f9bc7);
+  border:1.5px solid #2b3659;box-shadow:0 0 4px rgba(180,225,255,.7);
+  animation:ojBob .7s ease-in-out infinite alternate;
+}
+.oj-big{
+  width:16px;height:16px;border-radius:50%;display:inline-block;
+  background:radial-gradient(circle at 32% 28%,#fff,#ff9ca8 52%,#d62839);
+  border:1.5px solid #4a0d16;box-shadow:0 0 6px rgba(255,110,130,.85);
+  animation:ojBob .55s ease-in-out infinite alternate;
+}
+.oj-cnt{font-size:.68rem;font-weight:900;color:#ffe680;text-shadow:0 1px 0 #000;margin-left:.15rem}
+@keyframes ojBob{from{transform:translateY(-1px) scale(1)}to{transform:translateY(1.5px) scale(1.08)}}
+#field-wrap,#opp-wrap{position:relative;line-height:0}
+#cv{
+  border:4px solid #ffdc3d;border-radius:12px;background:#100d38;touch-action:none;
+  box-shadow:0 0 0 3px #1c154a, 0 0 0 5px #8e5610, 0 9px 22px rgba(10,8,36,.58);
+}
+#cv-opp{
+  border:4px solid #ff78c8;border-radius:12px;background:#130e3c;
+  box-shadow:0 0 0 3px #1c154a, 0 0 0 5px #7c2463, 0 8px 18px rgba(10,8,36,.52);
+}
+#opp-wrap.danger #cv-opp{border-color:var(--red);box-shadow:0 0 0 3px #4a0812, 0 0 20px #ff425bcc;animation:dang .42s infinite alternate}
+#opp-wrap.hit #cv-opp{border-color:#fff;box-shadow:0 0 0 3px #ff922b, 0 0 24px #ffdc3ddd}
+#field-wrap.danger #cv{border-color:var(--red);box-shadow:0 0 0 3px #4a0812, 0 0 22px #ff425bdd;animation:dang .42s infinite alternate}
+@keyframes dang{from{filter:brightness(1)}to{filter:brightness(1.2)}}
+#chainword{
+  position:absolute;left:50%;top:12%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:1px;
+  font-weight:900;font-size:1.55rem;color:#fff9a6;
+  background:linear-gradient(180deg,#ff4763,#ff9419);
+  border:3px solid #fff;border-radius:22px;padding:.16rem .9rem;white-space:nowrap;
+  text-shadow:2px 2px 0 #5c0b16;box-shadow:0 5px 0 #5c0b16, 0 0 24px rgba(255,154,28,.9);
+  pointer-events:none;opacity:0;transition:opacity .15s, transform .16s cubic-bezier(.2,1.45,.4,1);
+}
+#chainword .cw-spell{
+  font-size:.76rem;color:#fff;letter-spacing:1px;text-shadow:1px 1px 0 #3d0610;
+}
+#keys-hint{
+  font-size:.66rem;font-weight:700;margin-top:2px;text-align:center;
+  background:rgba(18,15,58,.86);border:1px solid #5955bc;border-radius:999px;padding:.08rem .65rem;color:#e4e9ff;
+}
+#touch{display:none;gap:.35rem;margin-top:.2rem;flex-wrap:nowrap;justify-content:center}
+#touch button{font-size:1rem;padding:.35rem .5rem;min-width:2.3rem;border-radius:10px}
+@media (pointer:coarse){#touch{display:flex}#keys-hint{display:none}}
+.touchui #touch{display:flex}
+.statrow{
+  display:flex;align-items:center;justify-content:space-between;gap:.35rem;
+  background:linear-gradient(180deg,rgba(32,27,94,.92),rgba(18,15,58,.92));
+  border:1.5px solid #6b67d6;border-radius:9px;padding:.12rem .45rem;
+}
+.statrow .tag{background:var(--yellow);color:#261300;font-weight:900;font-size:.64rem;border-radius:5px;padding:.05rem .42em;letter-spacing:.6px}
+.statrow .val{font-weight:900;font-size:.92rem;font-variant-numeric:tabular-nums;text-shadow:0 1px 0 #000}
+#enemy-panel{
+  background:linear-gradient(180deg,rgba(40,28,100,.94),rgba(20,15,60,.95));
+  border:2.5px solid #ff78c8;border-radius:13px;padding:.34rem .45rem;display:flex;flex-direction:column;gap:.24rem;
+  box-shadow:0 4px 0 rgba(20,10,42,.58);
+}
+#enemy-head{display:flex;align-items:center;gap:.4rem}
+#enemy-face{font-size:1.52rem;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));transition:transform .2s}
+#enemy-name{font-size:.82rem;font-weight:800;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gauge{height:9px;background:#1c184c;border-radius:99px;overflow:hidden;border:1.5px solid #7c78ff}
+.gauge>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#3cd866,#ffdc3d,#ff425b);transition:width .3s}
+#enemy-bubble{
+  background:#fffef2;color:#221a44;border:2px solid #221a44;border-radius:10px;
+  font-size:.7rem;font-weight:800;padding:.24rem .45rem;position:relative;max-width:98%;
+  box-shadow:0 2px 0 rgba(0,0,0,.22);
+}
+#enemy-bubble::before{content:"";position:absolute;top:-6px;left:14px;border:5px solid transparent;border-bottom-color:#fffef2}
+.charbox{
+  background:linear-gradient(180deg,rgba(32,28,96,.94),rgba(18,15,56,.95));
+  border:2.5px solid #ffdc3d;border-radius:13px;padding:.3rem .45rem;text-align:center;min-height:0;
+  box-shadow:0 4px 0 rgba(12,10,42,.58);
+}
+.charbox .tag{background:var(--yellow);color:#261300;font-weight:900;font-size:.64rem;border-radius:5px;padding:.04rem .42em}
+#char-face{font-size:1.75rem;line-height:1.15;display:inline-block;animation:charIdle 1.8s ease-in-out infinite alternate}
+@keyframes charIdle{from{transform:translateY(0) scale(1)}to{transform:translateY(-3px) scale(1.06)}}
+#char-bubble{
+  background:#fffef2;color:#221a44;border:2px solid #221a44;border-radius:10px;
+  font-size:.73rem;font-weight:800;padding:.25rem .5rem;margin-top:.2rem;position:relative;min-height:1.35em;
+  box-shadow:0 2px 0 rgba(0,0,0,.22);
+}
+#char-bubble::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-bottom-color:#fffef2}
+/* ---------- overlays ---------- */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(12,10,42,.74);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center}
+.dlg{
+  background:linear-gradient(180deg,#302a88,#1b1756);border:3.5px solid var(--yellow);border-radius:20px;
+  box-shadow:0 10px 0 #0e0b30, 0 18px 38px rgba(0,0,0,.58);
+  padding:1rem 1.3rem;max-width:min(94vw,480px);width:min(94vw,480px);text-align:center;display:flex;flex-direction:column;gap:.52rem;max-height:92dvh;overflow:auto;
+}
+.dlg h2{font-size:1.65rem;font-weight:900;text-shadow:0 3px 0 #000}
+.dlg h2.win{color:var(--yellow)} .dlg h2.lose{color:#ff6b7a}
+#res-newrec{
+  display:inline-block;align-self:center;background:linear-gradient(180deg,#ff6b7a,#ff3b56);color:#fff;
+  font-size:.82rem;font-weight:900;border:2px solid #fff;border-radius:999px;padding:.12rem .75rem;
+  box-shadow:0 3px 0 #6e0c1b;animation:logoBounce 1.1s ease-in-out infinite;
+}
+.dlg .stats{display:grid;grid-template-columns:1fr 1fr;gap:.32rem .8rem;font-size:.9rem;text-align:left;background:rgba(12,10,40,.48);padding:.5rem .72rem;border-radius:12px;border:1.5px solid #6460d4}
+.dlg .stats b{font-variant-numeric:tabular-nums;color:#ffe680}
+.dlg .rowline{justify-content:center;flex-wrap:wrap}
+#hint-rotate{position:fixed;inset:0;z-index:99;background:#161342f4;display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:.6rem;text-align:center;font-size:1.1rem;font-weight:800;padding:1rem}
+#hint-rotate .rot{font-size:3rem;animation:rot 2s ease-in-out infinite}
+@keyframes rot{0%{transform:rotate(0)}55%{transform:rotate(90deg)}100%{transform:rotate(90deg)}}
+@media (orientation:portrait) and (max-width:820px){#hint-rotate{display:flex}}
+@media (max-width:640px){
+  #sc-battle{grid-template-columns:clamp(70px,10vw,96px) minmax(0,auto) minmax(0,auto) clamp(104px,14vw,136px)}
+  .lvcircle{width:38px;height:38px;font-size:1.05rem}
+  .statrow .val{font-size:.8rem}
+}
+@media (max-height:460px){
+  header{min-height:28px;padding:.08rem .5rem}
+  .logo-mini{font-size:.84rem}
+  .top-right button{font-size:.7rem;padding:.16rem .4rem}
+  #sc-battle{gap:.18rem .38rem;padding-top:.06rem}
+  #vs,#vs-2{font-size:.72rem;padding:.02rem .42rem;min-height:1.1rem}
+  .ojama-tray{min-height:17px;height:17px}
+  .oj-orb{width:10px;height:10px}.oj-big{width:13px;height:13px}
+  #opp2-chain{font-size:.8rem}
+  .pvlabel{font-size:.58rem;padding:.02rem .35rem}
+  #talk-panel{padding:.2rem .34rem}
+  #talk-title{font-size:.76rem}
+  .lvbox{padding:.05rem .38rem}
+  .lvcircle{width:32px;height:32px;font-size:.92rem}
+  .lvlabel{font-size:.82rem}
+  #enemy-panel{padding:.2rem .34rem;gap:.12rem}
+  #enemy-face{font-size:1.08rem}
+  #enemy-name{font-size:.7rem}
+  #enemy-bubble{font-size:.6rem;padding:.14rem .34rem}
+  .statrow{gap:.2rem;padding:.05rem .34rem}
+  .statrow .tag{font-size:.54rem;padding:.02rem .28em}
+  .statrow .val{font-size:.72rem}
+  .charbox{padding:.14rem .28rem}
+  .charbox .tag{font-size:.54rem}
+  #char-face{font-size:1.1rem;line-height:1.05}
+  #char-bubble{font-size:.62rem;padding:.14rem .36rem;min-height:1em}
+  #keys-hint{display:none}
+  #touch button{min-width:2.6rem;font-size:.96rem;padding:.36rem .48rem}
+}
+</style>
+</head>
+<body>
+<div id="bg-world">
+  <div id="bg-sunburst"></div>
+  <div id="bg-dots"></div>
+  <svg id="bg-scene" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#a894ff"/><stop offset="100%" stop-color="#6952d4"/>
+      </linearGradient>
+      <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#7ef59b"/><stop offset="100%" stop-color="#28b45c"/>
+      </linearGradient>
+      <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#a8fa72"/><stop offset="100%" stop-color="#36be52"/>
+      </linearGradient>
+      <linearGradient id="castleWall" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fffdf2"/><stop offset="100%" stop-color="#e5dcff"/>
+      </linearGradient>
+      <pattern id="checkerHill" width="48" height="48" patternUnits="userSpaceOnUse">
+        <rect width="24" height="24" fill="#ffffff" opacity=".12"/>
+        <rect x="24" y="24" width="24" height="24" fill="#ffffff" opacity=".12"/>
+        <circle cx="12" cy="36" r="3.5" fill="#fff394" opacity=".28"/>
+        <circle cx="36" cy="12" r="3.5" fill="#ffb3db" opacity=".25"/>
+      </pattern>
+    </defs>
+
+    <!-- Pastel Fantasy Rainbow Arc -->
+    <g opacity=".45" fill="none" stroke-width="14">
+      <path d="M120,560 A480,440 0 0,1 1080,560" stroke="#ff6b8b"/>
+      <path d="M134,560 A466,426 0 0,1 1066,560" stroke="#ffbe4f"/>
+      <path d="M148,560 A452,412 0 0,1 1052,560" stroke="#fff066"/>
+      <path d="M162,560 A438,398 0 0,1 1038,560" stroke="#75f093"/>
+      <path d="M176,560 A424,384 0 0,1 1024,560" stroke="#78d4ff"/>
+      <path d="M190,560 A410,370 0 0,1 1010,560" stroke="#ba94ff"/>
+    </g>
+
+    <!-- Cheerful Smiling Sun (Classic Puyo Storybook Style) -->
+    <g class="sun-bob">
+      <g fill="#ffb81c" stroke="#c95b00" stroke-width="3">
+        <polygon points="140,14 152,38 128,38"/><polygon points="140,170 152,146 128,146"/>
+        <polygon points="62,92 86,80 86,104"/><polygon points="218,92 194,80 194,104"/>
+        <polygon points="84,36 108,46 92,62"/><polygon points="196,36 172,46 188,62"/>
+        <polygon points="84,148 108,138 92,122"/><polygon points="196,148 172,138 188,122"/>
+      </g>
+      <circle cx="140" cy="92" r="48" fill="#ffe64d" stroke="#c95b00" stroke-width="4"/>
+      <circle cx="126" cy="74" r="14" fill="#fff9c4" opacity=".7"/>
+      <ellipse cx="114" cy="100" rx="8" ry="4.5" fill="#ff94b2" opacity=".7"/>
+      <ellipse cx="166" cy="100" rx="8" ry="4.5" fill="#ff94b2" opacity=".7"/>
+      <!-- Classic Big Puyo-style Eyes -->
+      <ellipse cx="124" cy="88" rx="9" ry="11.5" fill="#fff" stroke="#181342" stroke-width="3"/>
+      <circle cx="126" cy="89" r="5" fill="#181342"/><circle cx="123" cy="85" r="2.2" fill="#fff"/>
+      <ellipse cx="156" cy="88" rx="9" ry="11.5" fill="#fff" stroke="#181342" stroke-width="3"/>
+      <circle cx="154" cy="89" r="5" fill="#181342"/><circle cx="151" cy="85" r="2.2" fill="#fff"/>
+      <path d="M128,106 Q140,119 152,106" fill="none" stroke="#181342" stroke-width="3.5" stroke-linecap="round"/>
+    </g>
+
+    <!-- Drifting Fluffy Fantasy Clouds -->
+    <g class="cloud-drift-1" transform="translate(100,0)">
+      <g transform="translate(0,72)">
+        <path d="M35,55 Q20,55 20,40 Q20,24 38,24 Q46,6 68,8 Q90,2 104,20 Q124,20 124,39 Q124,55 106,55 Z" fill="#fff" stroke="#4c78cc" stroke-width="3.2"/>
+        <ellipse cx="50" cy="39" rx="6" ry="3.5" fill="#ffb0cf"/>
+        <ellipse cx="94" cy="39" rx="6" ry="3.5" fill="#ffb0cf"/>
+        <circle cx="60" cy="33" r="3.5" fill="#181342"/><circle cx="84" cy="33" r="3.5" fill="#181342"/>
+        <path d="M67,38 Q72,45 77,38" fill="none" stroke="#181342" stroke-width="2.8" stroke-linecap="round"/>
+      </g>
+    </g>
+
+    <g class="cloud-drift-2" transform="translate(760,0)">
+      <g transform="translate(0,118)">
+        <path d="M30,60 Q12,60 12,43 Q12,26 32,25 Q42,6 66,9 Q88,2 104,22 Q126,22 126,42 Q126,60 106,60 Z" fill="#fffdf8" stroke="#4c78cc" stroke-width="3.2"/>
+        <path d="M48,36 Q55,30 62,36 M80,36 Q87,30 94,36" fill="none" stroke="#181342" stroke-width="3" stroke-linecap="round"/>
+        <path d="M66,43 Q71,49 76,43" fill="none" stroke="#181342" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+    </g>
+
+    <g class="cloud-drift-3" transform="translate(460,0)">
+      <g transform="translate(0,38)">
+        <path d="M34,52 Q18,52 18,37 Q18,22 35,22 Q45,7 68,10 Q88,5 100,21 Q118,21 118,37 Q118,52 100,52 Z" fill="#fff" stroke="#4c78cc" stroke-width="3.2"/>
+        <ellipse cx="56" cy="33" rx="5.5" ry="6.5" fill="#fff" stroke="#181342" stroke-width="2.5"/><circle cx="57" cy="34" r="2.6" fill="#181342"/>
+        <ellipse cx="82" cy="33" rx="5.5" ry="6.5" fill="#fff" stroke="#181342" stroke-width="2.5"/><circle cx="81" cy="34" r="2.6" fill="#181342"/>
+        <path d="M65,41 Q69,46 73,41" fill="none" stroke="#181342" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
+    </g>
+
+    <!-- Classic Puyo Airship Flying Across -->
+    <g class="blimp-fly">
+      <g transform="translate(0,148)">
+        <line x1="92" y1="36" x2="118" y2="36" stroke="#181342" stroke-width="2.5"/>
+        <polygon points="118,22 188,25 180,36 188,48 118,50" fill="#fff8d6" stroke="#181342" stroke-width="2.5"/>
+        <text x="150" y="41" font-size="13" font-weight="900" fill="#f0384e" text-anchor="middle" font-family="sans-serif">PUYO!</text>
+        <polygon points="82,24 98,12 95,30" fill="#ffdc3d" stroke="#181342" stroke-width="2.5"/>
+        <polygon points="82,48 98,60 95,42" fill="#ffdc3d" stroke="#181342" stroke-width="2.5"/>
+        <rect x="38" y="58" width="26" height="13" rx="4" fill="#9c6238" stroke="#181342" stroke-width="2.5"/>
+        <line x1="42" y1="52" x2="42" y2="58" stroke="#181342" stroke-width="2"/><line x1="60" y1="52" x2="60" y2="58" stroke="#181342" stroke-width="2"/>
+        <ellipse cx="52" cy="35" rx="40" ry="26" fill="#ff425b" stroke="#181342" stroke-width="3.5"/>
+        <ellipse cx="38" cy="23" rx="13" ry="6" transform="rotate(-15 38 23)" fill="#fff" opacity=".6"/>
+        <ellipse cx="33" cy="35" rx="5.5" ry="7" fill="#fff" stroke="#181342" stroke-width="2.4"/><circle cx="31" cy="35" r="2.7" fill="#181342"/>
+        <ellipse cx="49" cy="35" rx="5.5" ry="7" fill="#fff" stroke="#181342" stroke-width="2.4"/><circle cx="47" cy="35" r="2.7" fill="#181342"/>
+      </g>
+    </g>
+
+    <!-- Distant Lavender Madou Hills -->
+    <path d="M-40,700 L-40,518 Q140,422 330,505 Q560,398 790,496 Q1010,414 1240,502 L1240,700 Z" fill="url(#hillBack)" stroke="#433099" stroke-width="4"/>
+
+    <!-- Floating Magical Madou Sky Castle (Center Hill) -->
+    <g class="castle-float">
+      <!-- Cloud pedestal -->
+      <path d="M510,478 Q496,478 496,464 Q496,450 516,450 Q528,434 554,438 Q576,426 600,436 Q624,426 646,438 Q672,434 684,450 Q704,450 704,464 Q704,478 688,478 Z" fill="#fff" stroke="#4c78cc" stroke-width="3.5"/>
+      <!-- Side Towers -->
+      <rect x="528" y="378" width="32" height="72" rx="4" fill="url(#castleWall)" stroke="#181342" stroke-width="3.2"/>
+      <polygon points="520,382 544,334 568,382" fill="#46a0ff" stroke="#181342" stroke-width="3.2"/>
+      <circle cx="544" cy="331" r="5" fill="#ffdc3d" stroke="#181342" stroke-width="2"/>
+      <rect x="640" y="378" width="32" height="72" rx="4" fill="url(#castleWall)" stroke="#181342" stroke-width="3.2"/>
+      <polygon points="632,382 656,334 680,382" fill="#46a0ff" stroke="#181342" stroke-width="3.2"/>
+      <circle cx="656" cy="331" r="5" fill="#ffdc3d" stroke="#181342" stroke-width="2"/>
+      <!-- Main Keep -->
+      <rect x="558" y="352" width="84" height="98" rx="6" fill="url(#castleWall)" stroke="#181342" stroke-width="3.5"/>
+      <polygon points="548,356 600,294 652,356" fill="#ff4d6d" stroke="#181342" stroke-width="3.5"/>
+      <!-- Golden Star Spire -->
+      <line x1="600" y1="294" x2="600" y2="274" stroke="#181342" stroke-width="3"/>
+      <polygon points="600,262 604,271 614,272 606,278 609,288 600,282 591,288 594,278 586,272 596,271" fill="#ffdc3d" stroke="#181342" stroke-width="2"/>
+      <!-- Castle Emblem (Green Puyo Crest) & Gate -->
+      <circle cx="600" cy="382" r="14" fill="#3cd866" stroke="#181342" stroke-width="2.5"/>
+      <ellipse cx="595" cy="381" rx="3.2" ry="4" fill="#fff" stroke="#181342" stroke-width="1.4"/><circle cx="595.5" cy="381.5" r="1.4" fill="#181342"/>
+      <ellipse cx="605" cy="381" rx="3.2" ry="4" fill="#fff" stroke="#181342" stroke-width="1.4"/><circle cx="604.5" cy="381.5" r="1.4" fill="#181342"/>
+      <path d="M585,450 L585,416 Q600,402 615,416 L615,450 Z" fill="#8f4a24" stroke="#181342" stroke-width="3"/>
+    </g>
+
+    <!-- Storybook Wizard Tower (Left) & Fantasy Cottage (Right) -->
+    <g transform="translate(150,418) rotate(-5)">
+      <polygon points="26,-4 -6,38 58,38" fill="#9c6bff" stroke="#181342" stroke-width="3.5"/>
+      <rect x="6" y="38" width="40" height="95" rx="4" fill="#fff5d6" stroke="#181342" stroke-width="3.5"/>
+      <circle cx="26" cy="66" r="14" fill="#ffea75" stroke="#181342" stroke-width="3"/>
+      <path d="M26,56 L28,63 L35,64 L29,68 L31,75 L26,71 L21,75 L23,68 L17,64 L24,63 Z" fill="#ff5263"/>
+    </g>
+
+    <g transform="translate(972,428) rotate(5)">
+      <polygon points="-8,36 40,4 88,36" fill="#ff8c24" stroke="#181342" stroke-width="3.5"/>
+      <rect x="4" y="36" width="72" height="76" rx="6" fill="#fff4db" stroke="#181342" stroke-width="3.5"/>
+      <rect x="16" y="48" width="18" height="18" rx="4" fill="#82e6ff" stroke="#181342" stroke-width="2.5"/>
+      <rect x="46" y="48" width="18" height="18" rx="4" fill="#82e6ff" stroke="#181342" stroke-width="2.5"/>
+    </g>
+
+    <!-- Bouncing Classic Puyos Peeking Behind Mid Hills -->
+    <g class="peek-hop-1">
+      <ellipse cx="315" cy="522" rx="23" ry="20" fill="#3898ff" stroke="#181342" stroke-width="3.5"/>
+      <ellipse cx="307" cy="513" rx="6" ry="3.5" transform="rotate(-25 307 513)" fill="#fff" opacity=".6"/>
+      <ellipse cx="307" cy="521" rx="5.2" ry="6.5" fill="#fff" stroke="#181342" stroke-width="2"/><circle cx="308" cy="522" r="2.6" fill="#181342"/>
+      <ellipse cx="323" cy="521" rx="5.2" ry="6.5" fill="#fff" stroke="#181342" stroke-width="2"/><circle cx="322" cy="522" r="2.6" fill="#181342"/>
+    </g>
+    <g class="peek-hop-2">
+      <ellipse cx="855" cy="516" rx="25" ry="22" fill="#3cd866" stroke="#181342" stroke-width="3.5"/>
+      <ellipse cx="846" cy="507" rx="6.5" ry="3.8" transform="rotate(-25 846 507)" fill="#fff" opacity=".6"/>
+      <ellipse cx="846" cy="515" rx="5.6" ry="7" fill="#fff" stroke="#181342" stroke-width="2"/><circle cx="847" cy="516" r="2.8" fill="#181342"/>
+      <ellipse cx="864" cy="515" rx="5.6" ry="7" fill="#fff" stroke="#181342" stroke-width="2"/><circle cx="863" cy="516" r="2.8" fill="#181342"/>
+    </g>
+    <g class="peek-hop-3">
+      <ellipse cx="465" cy="532" rx="21" ry="19" fill="#ffdc3d" stroke="#181342" stroke-width="3.5"/>
+      <ellipse cx="458" cy="524" rx="5.5" ry="3" transform="rotate(-25 458 524)" fill="#fff" opacity=".65"/>
+      <ellipse cx="458" cy="531" rx="4.8" ry="6" fill="#fff" stroke="#181342" stroke-width="2"/><circle cx="459" cy="532" r="2.4" fill="#181342"/>
+      <ellipse cx="472" cy="531" rx="4.8" ry="6" fill="#fff" stroke="#181342" stroke-width="2"/><circle cx="471" cy="532" r="2.4" fill="#181342"/>
+    </g>
+    <g class="peek-hop-4">
+      <ellipse cx="730" cy="532" rx="22" ry="19" fill="#ff425b" stroke="#181342" stroke-width="3.5"/>
+      <ellipse cx="722" cy="524" rx="5.5" ry="3" transform="rotate(-25 722 524)" fill="#fff" opacity=".6"/>
+      <ellipse cx="723" cy="531" rx="5" ry="6.2" fill="#fff" stroke="#181342" stroke-width="2"/><circle cx="724" cy="532" r="2.5" fill="#181342"/>
+      <ellipse cx="737" cy="531" rx="5" ry="6.2" fill="#fff" stroke="#181342" stroke-width="2"/><circle cx="736" cy="532" r="2.5" fill="#181342"/>
+    </g>
+
+    <!-- Mid Checkerboard Fantasy Hills -->
+    <path d="M-40,700 L-40,545 Q190,458 410,548 Q640,470 870,542 Q1060,472 1240,536 L1240,700 Z" fill="url(#hillMid)" stroke="#186a3b" stroke-width="4"/>
+    <path d="M-40,700 L-40,545 Q190,458 410,548 Q640,470 870,542 Q1060,472 1240,536 L1240,700 Z" fill="url(#checkerHill)"/>
+
+    <!-- Swaying Fantasy Trees & Cute Mushrooms -->
+    <g class="tree-sway" style="transform-origin:88px 575px">
+      <rect x="82" y="512" width="12" height="66" rx="4" fill="#b86b3a" stroke="#181342" stroke-width="3"/>
+      <circle cx="88" cy="494" r="29" fill="#4ce87c" stroke="#181342" stroke-width="3.5"/>
+      <circle cx="76" cy="486" r="6" fill="#ff5263" stroke="#181342" stroke-width="2"/>
+      <circle cx="100" cy="494" r="6" fill="#ffdc3d" stroke="#181342" stroke-width="2"/>
+    </g>
+    <g class="tree-sway" style="transform-origin:1115px 575px;animation-delay:-1.2s">
+      <rect x="1109" y="508" width="12" height="70" rx="4" fill="#b86b3a" stroke="#181342" stroke-width="3"/>
+      <circle cx="1115" cy="488" r="31" fill="#ff7cc8" stroke="#181342" stroke-width="3.5"/>
+      <circle cx="1104" cy="482" r="6.5" fill="#fff5b8" stroke="#181342" stroke-width="2"/>
+      <circle cx="1126" cy="492" r="6" fill="#7ce0ff" stroke="#181342" stroke-width="2"/>
+    </g>
+    <g transform="translate(230,548) rotate(5)">
+      <path d="M14,24 L10,54 Q22,60 34,54 L30,24 Z" fill="#fff5db" stroke="#181342" stroke-width="3"/>
+      <path d="M-8,26 Q22,-14 52,26 Z" fill="#ff425b" stroke="#181342" stroke-width="3.5"/>
+      <circle cx="12" cy="14" r="5" fill="#fff"/><circle cx="31" cy="10" r="6" fill="#fff"/><circle cx="38" cy="21" r="3.5" fill="#fff"/>
+    </g>
+    <g transform="translate(925,552) rotate(-6)">
+      <path d="M12,22 L8,48 Q19,54 30,48 L26,22 Z" fill="#fff5db" stroke="#181342" stroke-width="3"/>
+      <path d="M-6,24 Q19,-10 44,24 Z" fill="#3898ff" stroke="#181342" stroke-width="3.5"/>
+      <circle cx="10" cy="13" r="4.5" fill="#fff"/><circle cx="27" cy="11" r="5" fill="#fff"/>
+    </g>
+
+    <!-- Foreground Bright Meadow -->
+    <path d="M-40,700 L-40,616 Q260,558 580,624 Q900,556 1240,612 L1240,700 Z" fill="url(#hillFront)" stroke="#186a3b" stroke-width="4"/>
+  </svg>
+</div>
+<div id="bg-danger-vignette"></div>
+<canvas id="bg-canvas"></canvas>
+<canvas id="fx-overlay"></canvas>
+
+<div id="app">
+<header>
+  <div class="logo-mini"><span class="mini-puyo"></span><b id="logo-name">ぷよスカイフォール</b></div>
+  <div class="top-right">
+    <button class="langbtn" data-lang="ja">日本語</button><button class="langbtn" data-lang="en">EN</button><button class="langbtn" data-lang="zh">中文</button>
+    <button id="btn-bgm" title="BGM">🎵</button>
+    <button id="btn-sound" title="Sound">🔊</button>
+    <span id="pad-badge" class="hidden">🎮</span>
+  </div>
+</header>
+
+<!-- TITLE -->
+<section id="sc-title" class="screen">
+  <div class="biglogo" id="biglogo"></div>
+  <div class="bigtitle" data-i18n="title">ぷよスカイフォール</div>
+  <div id="tagline" data-i18n="tagline"></div>
+  <div class="rowline">
+    <input id="name-input" maxlength="10" data-i18n-ph="namePh">
+    <button class="big" id="btn-start" data-i18n="start"></button>
+    <button id="btn-quick" data-i18n="quick"></button>
+  </div>
+  <div class="rowline" style="font-size:.74rem;opacity:.92"><span id="plays-info"></span></div>
+  <div class="help panel" data-i18n="help"></div>
+  <div class="padhint" data-i18n="padHint"></div>
+  <div class="panel" style="max-width:min(94vw,430px);width:min(94vw,430px)">
+    <h3 data-i18n="rankTitle"></h3>
+    <div id="rank-list"></div>
+  </div>
+</section>
+
+<!-- SELECT -->
+<section id="sc-select" class="screen hidden">
+  <div class="selhead">
+    <button id="btn-back-title" data-i18n="back"></button>
+    <h2 data-i18n="selectTitle"></h2>
+    <button id="btn-quick2" data-i18n="quick"></button>
+  </div>
+  <div id="opp-grid"></div>
+</section>
+
+<!-- BATTLE -->
+<section id="sc-battle" class="screen hidden">
+  <div class="col" id="col-l">
+    <div class="lvbox">
+      <div class="lvlabel">LV</div>
+      <div class="lvcircle"><span class="lvface">🐣</span><span id="lv-num">1</span></div>
+    </div>
+    <div class="pvlabel" data-i18n="hold"></div>
+    <canvas id="cv-hold" class="pvcanvas"></canvas>
+    <div id="talk-panel">
+      <div id="talk-title" data-i18n="talkTitle">実況</div>
+      <div id="talk-list"></div>
+    </div>
+  </div>
+  <div class="col" id="col-c">
+    <div id="vs"><span class="vf">🐣</span><span id="vs-me">PLAYER</span><span class="vsv">VS</span><span class="vf" id="vs-opp-face"></span><span id="vs-opp-name"></span>
+      <button id="btn-pause" class="ghost" style="margin-left:.35rem">⏸</button>
+    </div>
+    <div id="ojama-tray-p" class="ojama-tray"><span class="oj-empty">OK</span></div>
+    <div id="field-wrap">
+      <canvas id="cv"></canvas>
+      <div id="chainword"><span class="cw-main"></span><span class="cw-spell"></span></div>
+    </div>
+    <div id="keys-hint" data-i18n="keysHint"></div>
+    <div id="touch">
+      <button data-act="left">◀</button><button data-act="right">▶</button><button data-act="down">▼</button>
+      <button data-act="cw">⟳</button><button data-act="ccw">⟲</button><button data-act="hold" style="min-width:2.6rem" data-i18n2="holdShort"></button><button data-act="drop">⤓</button>
+    </div>
+  </div>
+  <div class="col" id="col-o">
+    <div id="vs-2"><span class="vf" id="opp2-face"></span><span id="opp2-name"></span><span id="opp2-chain"></span></div>
+    <div id="ojama-tray-o" class="ojama-tray"><span class="oj-empty">OK</span></div>
+    <div id="opp-wrap">
+      <canvas id="cv-opp"></canvas>
+    </div>
+  </div>
+  <div class="col" id="col-r">
+    <div class="pvlabel" data-i18n="next"></div>
+    <canvas id="cv-next" class="pvcanvas"></canvas>
+    <div id="enemy-panel">
+      <div id="enemy-head"><span id="enemy-face"></span><span id="enemy-name"></span></div>
+      <div class="gauge"><i id="enemy-gauge"></i></div>
+      <div id="enemy-bubble" class="hidden"></div>
+    </div>
+    <div class="statrow"><span class="tag" data-i18n="scoreTag">SCORE</span><span class="val" id="st-score">0</span></div>
+    <div class="statrow"><span class="tag" data-i18n="clearTag">CLEAR</span><span class="val" id="st-buri">0</span></div>
+    <div class="statrow"><span class="tag" data-i18n="enemyTag">RIVAL</span><span class="val" id="st-enemy">0</span></div>
+    <div class="statrow"><span class="tag" data-i18n="timeTag">TIME</span><span class="val" id="st-time">00:00</span></div>
+    <div class="charbox">
+      <span class="tag" data-i18n="character"></span>
+      <div id="char-face">🐣</div>
+      <div id="char-bubble">…</div>
+    </div>
+  </div>
+</section>
+</div>
+
+<div id="sc-result" class="overlay hidden">
+  <div class="dlg">
+    <h2 id="res-title"></h2>
+    <div id="res-newrec" class="hidden"></div>
+    <div id="res-sub" style="font-size:.85rem;opacity:.9"></div>
+    <div class="stats">
+      <span data-i18n="score"></span><b id="res-score">0</b>
+      <span data-i18n="maxChain"></span><b id="res-chain">0</b>
+      <span data-i18n="buriStat"></span><b id="res-buri">0</b>
+      <span data-i18n="timeStat"></span><b id="res-time">00:00</b>
+    </div>
+    <div class="panel" style="text-align:left">
+      <h3 data-i18n="rankTitle"></h3>
+      <div id="res-rank"></div>
+    </div>
+    <div class="rowline">
+      <button class="big" id="btn-again" data-i18n="again"></button>
+      <button id="btn-nextopp" data-i18n="nextOpp"></button>
+      <button id="btn-title" data-i18n="toTitle"></button>
+    </div>
+  </div>
+</div>
+
+<div id="sc-pause" class="overlay hidden">
+  <div class="dlg" style="width:auto">
+    <h2 data-i18n="paused"></h2>
+    <div class="rowline">
+      <button class="big" id="btn-resume" data-i18n="resume"></button>
+      <button id="btn-quit" data-i18n="quit"></button>
+    </div>
+  </div>
+</div>
+
+<div id="hint-rotate"><div class="rot">📱↻</div><div data-i18n="rotateHint"></div></div>
+
+<script>
+'use strict';
+/* ================= i18n ================= */
+const I18N = {
+ ja:{
+  title:'ぷよスカイフォール', tagline:'連鎖で空からおじゃまぷよを降らせ、相手を押しつぶせ！',
+  padHint:'🎮 ゲームパッド対応：十字キー／左スティック＝移動・ソフトドロップ、A＝右回転、B＝左回転、X＝ホールド、Y＝ハードドロップ、START＝ポーズ。メニューは十字キーとAで操作できます。',
+  start:'対戦スタート ▶', quick:'⚡ ランダム対戦', namePh:'なまえを入力',
+  help:'▼あそびかた：たて・よこに同じ色のぷよを4個以上つなげると消えます。連鎖するほど相手にたくさんのおじゃまぷよを送れます！おじゃまぷよは相手のフィールドの上から降ってきます。相手のフィールドがあふれたら勝ち、自分のフィールドがあふれたら負けです。操作：←→ 移動 ／ ↓ 落下 ／ Z・X・↑ 回転 ／ C ホールド ／ SPACE ハードドロップ ／ ESC・P ポーズ（スマホはボタン・スワイプ対応）',
+  rankTitle:'ハイスコアランキング', selectTitle:'対戦相手をえらぼう！', back:'もどる',
+  hold:'HOLD', next:'NEXT', character:'キャラ', talkTitle:'実況',
+  scoreTag:'スコア', clearTag:'消去', enemyTag:'相手', timeTag:'タイム',
+  ojamaOk:'おじゃまなし', ojamaRows:'{n}段', offsetWord:'そうさい！',
+  offsetTalk:['✨ おじゃまを{n}段そうさい！','🛡️ {n}段うちけした！'],
+  paused:'ポーズ中', resume:'ゲームに戻る', quit:'タイトルへ戻る',
+  keysHint:'←→ 移動 / ↓ 落下 / Z・X・↑ 回転 / C ホールド / SPACE ドロップ / ESC ポーズ',
+  score:'スコア', maxChain:'最大連鎖', buriStat:'消したぷよ', timeStat:'タイム',
+  win:'勝利！！', lose:'敗北…', winSub:'つぎの相手もかかってこい！', loseSub:'こんどこそ勝つぞ！',
+  again:'もういちど対戦', nextOpp:'つぎの相手へ', toTitle:'タイトルへ', plays:'プレイ回数',
+  chains:'れんさ', chainsPlural:'れんさ', send:'送った！', record:'戦績', newRecord:'🎉 新記録達成！', savedNote:'スコアをセーブしました',
+  winRec:'勝', loseRec:'敗',
+  rotateHint:'画面を横向きにして遊んでください',
+  spells:['ぽよっ！','スパーク！','スターストーム！','レインボー！','ミラクルフラッシュ！','ギャラクシー！','ばよえ〜ん！！'],
+  taunts:['👊 かかってこい！','😤 ここは通さないぞ！','🔥 本気でいくぞ！','🥊 勝負だ！'],
+  bubbleStart:['👊 いくぞ！','🔥 まかせて！'],
+  chain:['{c}れんさ！','✨ {c}れんさ！'], chainBig:['😱 {c}れんさ！！','🌋 すごい{c}れんさ大爆発！！！'],
+  praise:['😍 えらい！','👏 かんぺき！','😎 ナイス！'],
+  miss:['😅 落ち着いていこう！','🥴 まだまだこれから！','😬 連鎖をねらおう！'],
+  garbage:['💢 じゃまだなぁ！','🤕 やられた…'], gotG:['🆘 おじゃま{n}段きた！','😨 おじゃまぷよが{n}段…'],
+  oppMiss:['😆 {name}がミスった！','🤣 {name}があわててる！'],
+  oppChain:['😰 {name}が{c}れんさ！','😱 {name}の{c}れんさ！'],
+  oppAllClear:['😱 {name}が全消しした！'],
+  allclear:['🌈 ぜんけし！！','✨ オールクリア！！'],
+  lvup:['⭐ レベル{lv}にアップ！'], sendN:['👊 {name}におじゃま{n}段おくった！','📤 おじゃま{n}段おくりこんだ！'],
+  danger:['😱 あぶない！天井が近い！','🚨 もうすぐあふれそう！'],
+  winTalk:['🎉 やった、勝ちだ！','🏆 かんぜんしょうり！'], loseTalk:['😢 ばたんきゅ〜…','😭 ざんねん…'],
+  enemySend:['😈 くらえ！','👺 うけとれるか！','🌪 降りそそげ！'], enemyMiss:['😵 しまった！','🥺 うまくいかなかった…'],
+ },
+ en:{
+  title:'PUYO SKYFALL', tagline:'Rain Ojama Puyos from the sky and crush your rival with chains!',
+  padHint:'🎮 Gamepad ready: D-pad / left stick = move & soft drop, A = rotate CW, B = rotate CCW, X = hold, Y = hard drop, START = pause. Use the D-pad and A to navigate menus.',
+  start:'PLAY ▶ Battle', quick:'⚡ Quick Battle', namePh:'Enter your name',
+  help:'HOW TO PLAY: Connect 4+ same-colored Puyos to pop them. Longer chains send more Ojama Puyos raining down from the top of your rival\'s field! Win when your rival tops out; lose if your own field overflows. Controls: ←→ move · ↓ soft drop · Z/X/↑ rotate · C hold · SPACE hard drop · ESC/P pause. On touch screens use buttons or swipe/tap.',
+  rankTitle:'HIGH SCORE RANKING', selectTitle:'Choose your opponent!', back:'Back',
+  hold:'HOLD', next:'NEXT', character:'CHARACTER', talkTitle:'LIVE LOG',
+  scoreTag:'SCORE', clearTag:'CLEAR', enemyTag:'RIVAL', timeTag:'TIME',
+  ojamaOk:'CLEAR', ojamaRows:'{n} rows', offsetWord:'OFFSET!',
+  offsetTalk:['✨ Offset {n} incoming row(s)!','🛡️ Countered {n} row(s)!'],
+  paused:'PAUSED', resume:'Resume', quit:'Quit to title',
+  keysHint:'←→ move · ↓ drop · Z/X/↑ rotate · C hold · SPACE hard drop · ESC pause',
+  score:'SCORE', maxChain:'MAX CHAIN', buriStat:'PUYOS CLEARED', timeStat:'TIME',
+  win:'VICTORY!', lose:'DEFEATED…', winSub:'Bring on the next rival!', loseSub:'You will get them next time!',
+  again:'REMATCH', nextOpp:'NEXT OPPONENT', toTitle:'TITLE', plays:'Games played',
+  chains:'chain', chainsPlural:'chains', send:'sent!', record:'Record', newRecord:'🎉 NEW RECORD!', savedNote:'Score saved!',
+  winRec:'W', loseRec:'L',
+  rotateHint:'Please rotate your device to landscape mode',
+  spells:['POYO!','SPARK!','STAR STORM!','RAINBOW!','MIRACLE FLASH!','GALAXY!','BAYOEN!!'],
+  taunts:['👊 Come at me!','😤 You shall not pass!','🔥 Give it your best!','🥊 Let\'s battle!'],
+  bubbleStart:['👊 Let\'s go!','🔥 Leave it to me!'],
+  chain:['{c}-chain!','✨ {c}-chain!'], chainBig:['😱 {c}-chain!!','🌋 {c}-CHAIN STORM!!!'],
+  praise:['😍 Well done!','👏 Perfect!','😎 Nice move!'],
+  miss:['😅 Stay calm!','🥴 You can build bigger!','😬 Aim for a chain!'],
+  garbage:['💢 In the way!','🤕 Ouch…'], gotG:['🆘 {n} Ojama row(s) incoming!','😨 {n} row(s) of Ojama…'],
+  oppMiss:['😆 {name} slipped up!','🤣 {name} is panicking!'],
+  oppChain:['😰 {name} hits a {c}-chain!','😱 {name} unleashes a {c}-chain!'],
+  oppAllClear:['😱 {name} got an ALL CLEAR!'],
+  allclear:['🌈 ALL CLEAR!!','✨ Board cleared!!'],
+  lvup:['⭐ Level {lv} up!'], sendN:['👊 Sent {n} row(s) to {name}!','📤 {n} Ojama row(s) launched!'],
+  danger:['😱 Danger! Almost at the top!','🚨 Watch the ceiling!'],
+  winTalk:['🎉 Victory is ours!','🏆 Total victory!'], loseTalk:['😢 Knocked out…','😭 So close…'],
+  enemySend:['😈 Take this!','👺 Can you handle it?','🌪 Here it comes!'], enemyMiss:['😵 Oops!','🥺 That didn\'t work…'],
+ },
+ zh:{
+  title:'噗哟天降', tagline:'发动连锁让妨碍噗哟从天而降，压倒对手吧！',
+  padHint:'🎮 支持手柄：十字键／左摇杆＝移动与软降，A＝顺时针旋转，B＝逆时针旋转，X＝暂存，Y＝硬降，START＝暂停。菜单可用十字键与A键操作。',
+  start:'开始对战 ▶', quick:'⚡ 随机对战', namePh:'请输入昵称',
+  help:'▼玩法说明：横竖相连4个及以上同色噗哟即可消除。连锁数越高，送给对手的妨碍噗哟越多！妨碍噗哟会从对手场地上方落下。对手场地溢出即获胜，自己场地溢出则失败。操作：←→ 移动 ／ ↓ 下落 ／ Z·X·↑ 旋转 ／ C 暂存 ／ SPACE 速落 ／ ESC·P 暂停（手机支持按钮与滑动操作）',
+  rankTitle:'高分排行榜', selectTitle:'选择你的对手！', back:'返回',
+  hold:'暂存', next:'下一个', character:'角色', talkTitle:'战况',
+  scoreTag:'得分', clearTag:'消除', enemyTag:'对手', timeTag:'时间',
+  ojamaOk:'无妨碍', ojamaRows:'{n}行', offsetWord:'抵消！',
+  offsetTalk:['✨ 抵消了{n}行妨碍噗哟！','🛡️ 成功挡下{n}行攻击！'],
+  paused:'暂停中', resume:'继续游戏', quit:'返回标题',
+  keysHint:'←→ 移动 / ↓ 下落 / Z·X·↑ 旋转 / C 暂存 / SPACE 速落 / ESC 暂停',
+  score:'得分', maxChain:'最大连锁', buriStat:'消除噗哟', timeStat:'时间',
+  win:'胜利！！', lose:'失败…', winSub:'向下一个对手发起挑战吧！', loseSub:'下次一定能赢！',
+  again:'再来一局', nextOpp:'下一个对手', toTitle:'返回标题', plays:'游玩局数',
+  chains:'连锁', chainsPlural:'连锁', send:'送出！', record:'战绩', newRecord:'🎉 刷新纪录！', savedNote:'成绩已保存',
+  winRec:'胜', loseRec:'负',
+  rotateHint:'请将设备横屏后游玩',
+  spells:['噗哟！','星火！','星辰风暴！','彩虹！','奇迹闪光！','银河！','巴哟嗯！！'],
+  taunts:['👊 放马过来！','😤 此路不通！','🔥 我要全力上了！','🥊 一决胜负吧！'],
+  bubbleStart:['👊 上吧！','🔥 交给我！'],
+  chain:['{c}连锁！','✨ {c}连锁！'], chainBig:['😱 {c}连锁！！','🌋 超级{c}连锁风暴！！！'],
+  praise:['😍 真棒！','👏 完美！','😎 漂亮！'],
+  miss:['😅 冷静一点！','🥴 接下来看我的！','😬 准备大连锁吧！'],
+  garbage:['💢 好碍事啊！','🤕 好痛…'], gotG:['🆘 落下{n}行妨碍噗哟！','😨 来了{n}行妨碍噗哟…'],
+  oppMiss:['😆 {name}失误了！','🤣 {name}手忙脚乱！'],
+  oppChain:['😰 {name}发动了{c}连锁！','😱 {name}打出了{c}连锁！'],
+  oppAllClear:['😱 {name}全场清空了！'],
+  allclear:['🌈 全场清空！！','✨ 全部消除啦！！'],
+  lvup:['⭐ 等级提升至{lv}！'], sendN:['👊 向{name}送出{n}行妨碍！','📤 发射了{n}行妨碍噗哟！'],
+  danger:['😱 危险！快顶到头啦！','🚨 马上要溢出了！'],
+  winTalk:['🎉 我们赢啦！','🏆 完全胜利！'], loseTalk:['😢 晕倒了…','😭 好可惜…'],
+  enemySend:['😈 接招吧！','👺 接得住吗！','🌪 从天而降吧！'], enemyMiss:['😵 糟糕！','🥺 没成功…'],
+ }
+};
+/* ================= save ================= */
+const SKEY='puyo-skyfall.save.v1';   // 独自のセーブキー（元ゲームと共有しない）
+const SVER=1;
+function defSave(){return {v:SVER, lang:null, sound:1, bgm:1, name:'', scores:[], rec:{}, plays:0, bestChain:0, totalPuyos:0};}
+let save;
+try{ save = JSON.parse(localStorage.getItem(SKEY)) || defSave(); if(save.v!==SVER) save=defSave(); }catch(e){ save=defSave(); }
+(function(){ const d=defSave(); for(const k in d){ if(save[k]===undefined) save[k]=d[k]; } })();
+function persist(){ try{ localStorage.setItem(SKEY, JSON.stringify(save)); }catch(e){} }
+let LANG = save.lang || ((navigator.language||'en').startsWith('ja')?'ja':(navigator.language||'').startsWith('zh')?'zh':'en');
+function t(k){ let s=I18N[LANG][k]; return s===undefined? k : s; }
+function tpl(k,p){ let s=t(k); for(const key in p) s=s.split('{'+key+'}').join(p[key]); return s; }
+function chainLabel(n){ return n===1 ? t('chains') : t('chainsPlural'); }
+function rankText(i){
+  if(LANG==='ja') return (i+1)+'位';
+  if(LANG==='zh') return '第'+(i+1)+'名';
+  const n=i+1, r=n%100;
+  if(r>=11&&r<=13) return n+'th';
+  return n+(['th','st','nd','rd'][n%10]||'th');
+}
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+/* ================= classic 16-bit FM Puyo-style audio & 4-scene BGM ================= */
+const Snd = {
+  ctx:null, master:null, musGain:null, sfxGain:null, echo:null, noiseBuf:null,
+  on:!!save.sound, bgm:save.bgm!==0, mode:'menu', danger:false,
+  timer:null, step:0, next:0,
+  m2f(m){ return 440*Math.pow(2,(m-69)/12); },
+  ensure(){
+    if(this.ctx){ if(this.ctx.state==='suspended' && !document.hidden) this.ctx.resume(); return; }
+    const AC = window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    const c = this.ctx = new AC();
+    const comp = c.createDynamicsCompressor();
+    comp.threshold.value=-13; comp.knee.value=16; comp.ratio.value=4;
+    comp.connect(c.destination);
+    this.master = c.createGain(); this.master.gain.value = this.on? .9 : 0;
+    this.master.connect(comp);
+    this.musGain = c.createGain(); this.musGain.gain.value = this.bgm? .54 : 0;
+    this.musGain.connect(this.master);
+    this.sfxGain = c.createGain(); this.sfxGain.gain.value = .94;
+    this.sfxGain.connect(this.master);
+    // Crisp arcade slapback echo for chain chimes & FM leads
+    const dly=c.createDelay(0.5); dly.delayTime.value=0.14;
+    const fb=c.createGain(); fb.gain.value=0.2;
+    const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=3200;
+    const wet=c.createGain(); wet.gain.value=0.2;
+    dly.connect(lp); lp.connect(fb); fb.connect(dly); lp.connect(wet); wet.connect(this.master);
+    this.echo = dly;
+    // White noise buffer for tight arcade drums & pops
+    const len = Math.floor(c.sampleRate * 0.5);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for(let i=0;i<len;i++) data[i]=Math.random()*2-1;
+    this.noiseBuf = buf;
+    if(this.on && this.bgm) this.startMusic();
+  },
+  syncBtns(){
+    const bs=$('btn-sound'), bb=$('btn-bgm');
+    if(bs) bs.textContent = this.on? '🔊':'🔇';
+    if(bb){
+      bb.textContent = (this.on && this.bgm)? '🎵':'🎵✕';
+      bb.classList.toggle('act', !!(this.on && this.bgm));
+    }
+  },
+  setOn(v){
+    this.on=!!v; save.sound=this.on?1:0; persist();
+    if(this.ctx) this.master.gain.setTargetAtTime(this.on?.9:0, this.ctx.currentTime, 0.02);
+    if(this.on && this.bgm){ this.ensure(); this.startMusic(); } else { this.stopMusic(); }
+    this.syncBtns();
+  },
+  setBgm(v){
+    this.bgm=!!v; save.bgm=this.bgm?1:0; persist();
+    if(this.ctx) this.musGain.gain.setTargetAtTime(this.bgm?.54:0, this.ctx.currentTime, 0.03);
+    if(this.on && this.bgm){ this.ensure(); this.startMusic(); } else { this.stopMusic(); }
+    this.syncBtns();
+  },
+  setMode(m){
+    if(this.mode===m) return;
+    this.mode=m; this.step=0;
+    if(m!=='battle') this.danger=false;
+  },
+  setDanger(d){
+    const nd=!!d;
+    if(this.danger!==nd){ this.danger=nd; this.step=0; }
+  },
+  // Classic 2-operator FM voice (YM2612 / Arcade Puyo style!)
+  fmVoice(f, dur, opts){
+    if(!this.ctx||!this.on) return;
+    const c=this.ctx, when=(opts&&opts.when)||c.currentTime;
+    const vol=(opts&&opts.vol)||0.11;
+    const dest=(opts&&opts.mus)? this.musGain : this.sfxGain;
+    const car=c.createOscillator(), mod=c.createOscillator();
+    const modG=c.createGain(), g=c.createGain();
+    const ratio=(opts&&opts.ratio)||2;
+    const idx=(opts&&opts.idx)||f*1.8;
+    const mDec=(opts&&opts.mDec)||dur*0.65;
+    car.type=(opts&&opts.type)||'sine';
+    mod.type=(opts&&opts.mType)||'sine';
+    const baseF=Math.max(25,f);
+    car.frequency.setValueAtTime(baseF, when);
+    mod.frequency.setValueAtTime(baseF*ratio, when);
+    if(opts&&opts.slideTo){
+      const endF=Math.max(25,opts.slideTo);
+      car.frequency.exponentialRampToValueAtTime(endF, when+dur);
+      mod.frequency.exponentialRampToValueAtTime(endF*ratio, when+dur);
+    }
+    modG.gain.setValueAtTime(idx, when);
+    modG.gain.exponentialRampToValueAtTime(Math.max(1, idx*0.08), when+Math.max(0.015, mDec));
+    const atk=(opts&&opts.atk)||0.005;
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.linearRampToValueAtTime(vol, when+atk);
+    g.gain.exponentialRampToValueAtTime(0.0008, when+dur);
+    mod.connect(modG); modG.connect(car.frequency);
+    car.connect(g); g.connect(dest);
+    if(opts&&opts.echo&&this.echo) g.connect(this.echo);
+    car.start(when); mod.start(when);
+    car.stop(when+dur+0.025); mod.stop(when+dur+0.025);
+  },
+  voice(f, dur, opts){
+    if(!this.ctx||!this.on) return;
+    const c=this.ctx, o=c.createOscillator(), g=c.createGain();
+    const when = (opts&&opts.when)||c.currentTime;
+    const vol = (opts&&opts.vol)||0.12;
+    const dest = (opts&&opts.mus)? this.musGain : this.sfxGain;
+    o.type = (opts&&opts.type)||'square';
+    o.frequency.setValueAtTime(Math.max(25,f), when);
+    if(opts&&opts.slide) o.frequency.exponentialRampToValueAtTime(Math.max(25, f+opts.slide), when+dur);
+    if(opts&&opts.slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(25, opts.slideTo), when+dur);
+    const atk = (opts&&opts.atk)||0.005;
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.linearRampToValueAtTime(vol, when+atk);
+    g.gain.exponentialRampToValueAtTime(0.0008, when+dur);
+    if(opts&&opts.cut){
+      const flt=c.createBiquadFilter(); flt.type='lowpass';
+      flt.frequency.setValueAtTime(opts.cut, when);
+      if(opts.cutEnd) flt.frequency.exponentialRampToValueAtTime(opts.cutEnd, when+dur);
+      o.connect(flt); flt.connect(g);
+    } else {
+      o.connect(g);
+    }
+    g.connect(dest);
+    if(opts&&opts.echo&&this.echo) g.connect(this.echo);
+    o.start(when); o.stop(when+dur+0.025);
+  },
+  drum(kind, when, vol, toMus){
+    if(!this.ctx||!this.on) return;
+    const c=this.ctx, t0=when||c.currentTime, dest=toMus?this.musGain:this.sfxGain;
+    if(kind==='kick'){
+      const o=c.createOscillator(), g=c.createGain();
+      o.type='sine';
+      o.frequency.setValueAtTime(165,t0); o.frequency.exponentialRampToValueAtTime(44,t0+0.095);
+      g.gain.setValueAtTime(vol||0.26,t0); g.gain.exponentialRampToValueAtTime(0.001,t0+0.12);
+      o.connect(g); g.connect(dest); o.start(t0); o.stop(t0+0.13);
+    } else if(kind==='tomHi'||kind==='tomLo'){
+      const f0 = kind==='tomHi'? 290 : 195;
+      this.voice(f0, 0.095, {type:'triangle', vol:vol||0.13, when:t0, slideTo:f0*0.56, mus:toMus});
+    } else if(kind==='wood'){
+      this.voice(880, 0.038, {type:'sine', vol:vol||0.08, when:t0, slideTo:640, mus:toMus});
+    } else if(this.noiseBuf){
+      const src=c.createBufferSource(); src.buffer=this.noiseBuf;
+      const flt=c.createBiquadFilter(), g=c.createGain();
+      const dur = kind==='snare'?0.105 : (kind==='ohat'?0.11 : 0.032);
+      flt.type = kind==='snare'?'bandpass':'highpass';
+      flt.frequency.value = kind==='snare'? 2100 : 7200;
+      g.gain.setValueAtTime(vol||(kind==='snare'?0.14:0.052), t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0+dur);
+      src.connect(flt); flt.connect(g); g.connect(dest);
+      src.start(t0); src.stop(t0+dur+0.01);
+      if(kind==='snare') this.voice(215, 0.06, {type:'triangle', vol:(vol||0.13)*0.75, when:t0, slideTo:118, mus:toMus});
+    }
+  },
+  sfx(n, arg){
+    if(!this.ctx||!this.on) return;
+    const now=this.ctx.currentTime;
+    switch(n){
+      case 'move':
+        // Classic crisp Puyo lateral tick ("ピッ")
+        this.voice(520,.032,{type:'triangle',vol:.085,when:now,slideTo:640}); break;
+      case 'rot':
+        // Iconic Puyo rotation spin chirp ("クルッ / ピョッ")
+        this.voice(420,.042,{type:'sine',vol:.11,when:now,slideTo:740});
+        this.voice(660,.048,{type:'triangle',vol:.075,when:now+.018,slideTo:960}); break;
+      case 'hold':
+        this.fmVoice(587,.055,{vol:.1,when:now,ratio:2,idx:400});
+        this.fmVoice(880,.085,{vol:.11,when:now+.045,ratio:2,idx:520,echo:true}); break;
+      case 'drop':
+        // Snappy downward zip
+        this.voice(860,.075,{type:'sine',vol:.1,when:now,slideTo:260}); break;
+      case 'lock':
+        // Classic squishy jelly "ぷよん！" bounce
+        this.voice(170,.085,{type:'sine',vol:.17,when:now,slideTo:96});
+        this.voice(240,.075,{type:'triangle',vol:.1,when:now+.03,slideTo:340}); break;
+      case 'chigiri':
+        // Cute wet "ぽとっ" split-drop bounce
+        this.voice(280,.06,{type:'sine',vol:.11,when:now,slideTo:155});
+        this.voice(340,.05,{type:'sine',vol:.06,when:now+.03,slideTo:420}); break;
+      case 'pop': {
+        // Iconic Puyo Puyo ascending musical chain scale + bubble pop + FM bell sparkle!
+        const ch = Math.max(1, +(arg||1));
+        const scale=[0,2,4,5,7,9,11,12,14,16,17,19,21,23,24];
+        const root = 64 + scale[Math.min(ch-1, scale.length-1)];
+        const fRoot = this.m2f(root);
+        // 1) Wet jelly bubble pop transient ("ぷよっ！")
+        this.voice(fRoot*0.58, .062, {type:'sine', vol:.16, when:now, slideTo:fRoot*1.32});
+        // 2) Bright FM chime chord ascending with chain
+        this.fmVoice(fRoot, .19, {vol:.13, when:now+.012, ratio:2, idx:fRoot*2.4, mDec:.11, echo:true});
+        this.fmVoice(this.m2f(root+4), .17, {vol:.095, when:now+.042, ratio:2, idx:fRoot*1.8, mDec:.1, echo:true});
+        this.fmVoice(this.m2f(root+7), .21, {vol:.105, when:now+.072, ratio:3, idx:fRoot*1.6, mDec:.12, echo:true});
+        // 3) High sparkle bell from chain 3+
+        if(ch>=3){
+          this.fmVoice(this.m2f(root+12), .24, {vol:.1, when:now+.10, ratio:3, idx:fRoot*2.2, mDec:.14, echo:true});
+        }
+        // 4) Iconic ecstatic "ばよえ〜ん！" shimmer cascade at chain 5+
+        if(ch>=5){
+          [16,19,24].forEach((iv,k)=>{
+            this.fmVoice(this.m2f(root+iv), .22, {vol:.08, when:now+.12+k*.036, ratio:2, idx:900, mDec:.1, echo:true});
+          });
+        }
+        break;
+      }
+      case 'offset':
+        // Classic crisp crystalline "キィン！" offset chime!
+        this.fmVoice(1046,.12,{vol:.13,when:now,ratio:3.5,idx:1400,mDec:.07,echo:true});
+        this.fmVoice(1568,.18,{vol:.11,when:now+.05,ratio:3,idx:1200,mDec:.1,echo:true}); break;
+      case 'send':
+        // Classic shooting garbage arc ("ピューン！")
+        this.fmVoice(520,.19,{vol:.1,when:now,slideTo:1480,ratio:1.5,idx:700,echo:true});
+        this.drum('ohat',now,0.06,false); break;
+      case 'garbage': {
+        // Scaled icy/rock ojama impact!
+        const heavy = +(arg||1) >= 3;
+        this.drum('kick',now,heavy?0.36:0.26,false);
+        this.drum('snare',now,heavy?0.2:0.13,false);
+        this.voice(heavy?125:155, heavy?.28:.18, {type:'sawtooth',vol:heavy?.17:.13,when:now,slideTo:44,cut:880});
+        // Clattering crystal-ojama bounce droplets
+        const taps = heavy? 4 : 2;
+        for(let i=0;i<taps;i++){
+          this.fmVoice(680+i*140,.065,{vol:.07,when:now+.06+i*.045,ratio:2.5,idx:520,mDec:.04});
+        }
+        break;
+      }
+      case 'boo':
+        this.voice(247,.12,{type:'sawtooth',vol:.075,when:now,slideTo:233,cut:1050});
+        this.voice(220,.24,{type:'sawtooth',vol:.085,when:now+.13,slideTo:155,cut:900,cutEnd:340}); break;
+      case 'warn':
+        // Classic Puyo urgent high-low pinch warning!
+        this.fmVoice(1046,.075,{vol:.09,when:now,ratio:2,idx:700});
+        this.fmVoice(830,.08,{vol:.09,when:now+.085,ratio:2,idx:700});
+        this.fmVoice(1046,.075,{vol:.09,when:now+.17,ratio:2,idx:700}); break;
+      case 'allclear':
+        // Sparkling Puyo All-Clear FM harp fanfare!
+        [60,64,67,71,72,76,79,84].forEach((m,i)=>{
+          this.fmVoice(this.m2f(m),.24,{vol:.11,when:now+i*.05,ratio:2,idx:760,mDec:.12,echo:true});
+        }); break;
+      case 'lvup':
+        [67,72,76,79,84].forEach((m,i)=>this.fmVoice(this.m2f(m),.15,{vol:.095,when:now+i*.055,ratio:2,idx:680,echo:true})); break;
+      case 'start':
+        // Classic Puyo Ready? Go! ("ポ・ポ・ポ・ジャーン！")
+        this.fmVoice(587,.085,{vol:.1,when:now,ratio:2,idx:600});
+        this.fmVoice(587,.085,{vol:.1,when:now+.12,ratio:2,idx:600});
+        this.fmVoice(880,.28,{vol:.13,when:now+.24,ratio:2,idx:1100,mDec:.18,echo:true});
+        this.fmVoice(659,.26,{vol:.08,when:now+.24,ratio:2,idx:600,mDec:.15}); break;
+      case 'win':
+        // Upbeat 16-bit Compile-style victory fanfare!
+        [60,64,67,72,0,67,71,74,76,79,84].forEach((m,i)=>{
+          if(!m) return;
+          const d = i===10? .48 : .12;
+          this.fmVoice(this.m2f(m),d,{vol:.11,when:now+i*.088,ratio:2,idx:920,mDec:.12,echo:true});
+          this.fmVoice(this.m2f(m-12),d,{vol:.09,when:now+i*.088,ratio:1,idx:340,mDec:.1});
+        }); break;
+      case 'lose':
+        // Classic comedic Puyo "ばたんきゅ〜！" dizzy tumble + flat splat!
+        [79,76,74,71,69,66,64,60].forEach((m,i)=>{
+          this.fmVoice(this.m2f(m),.08,{vol:.095,when:now+i*.065,ratio:2.4,idx:680,slideTo:this.m2f(m-1.5)});
+        });
+        this.voice(195,.46,{type:'sawtooth',vol:.11,when:now+.54,slideTo:92,cut:950,cutEnd:280});
+        this.drum('kick',now+.54,0.28,false); break;
+      case 'click':
+        this.fmVoice(660,.045,{vol:.085,when:now,slideTo:920,ratio:2,idx:420}); break;
+      case 'bubble':
+        this.voice(740,.03,{type:'sine',vol:.032,when:now});
+        this.voice(980,.035,{type:'sine',vol:.032,when:now+.032}); break;
+    }
+  },
+  /* --- Track 1: Title / Menu ("Magical Puyo Morning" — 64 steps, C major) --- */
+  MENU_L:[
+    72,0,76,79, 84,0,81,79, 76,0,74,76, 79,0,0,0,
+    77,0,74,71, 74,0,77,79, 76,0,72,0, 79,0,0,0,
+    84,0,81,79, 77,0,79,81, 83,0,79,74, 79,0,83,84,
+    81,0,77,74, 76,0,79,84, 72,0,0,0, 0,0,0,0
+  ],
+  MENU_B:[
+    48,0,55,0, 48,0,55,0, 52,0,59,0, 45,0,52,0,
+    50,0,57,0, 55,0,47,0, 48,0,52,0, 55,0,43,0,
+    53,0,60,0, 53,0,57,0, 55,0,62,0, 43,0,50,0,
+    53,0,50,0, 52,0,55,0, 48,0,55,43, 48,0,0,0
+  ],
+  MENU_C:[
+    [64,67],[64,67],[64,67],[64,69], [65,69],[62,67],[64,67],[62,67],
+    [65,69],[65,69],[62,67],[62,67], [65,69],[64,67],[64,72],[64,67]
+  ],
+  /* --- Track 2: Rival Select ("Pick Your Rival!" — 64 steps, breezy arcade funk) --- */
+  SEL_L:[
+    77,0,81,0, 84,81,79,0, 77,0,74,77, 79,0,0,0,
+    79,0,83,0, 86,83,81,0, 79,0,76,72, 74,0,79,0,
+    81,0,84,0, 86,84,81,77, 79,0,83,84, 86,0,0,0,
+    88,0,86,84, 81,0,79,77, 79,0,84,0, 77,0,0,0
+  ],
+  SEL_B:[
+    41,0,53,41, 0,53,41,45, 43,0,55,43, 0,55,43,40,
+    43,0,55,43, 0,55,47,43, 48,0,60,48, 43,0,47,0,
+    45,0,57,45, 41,0,53,41, 43,0,55,43, 47,0,55,43,
+    48,0,55,48, 45,0,53,41, 43,0,48,0, 41,0,0,0
+  ],
+  /* --- Track 3: Normal Battle ("Sticker of Skyfall" — 128 steps Compile FM funk-pop!) --- */
+  BTL_L:[
+    // A: Bright syncopated Puyo arcade lead (Dm7 -> G7 -> Em7 -> Am7 -> Dm7 -> G7 -> C -> A7)
+    74,0,77,81, 0,84,81,77, 79,0,83,86, 0,83,79,0,
+    76,0,79,83, 84,0,83,79, 81,0,76,72, 76,79,81,0,
+    74,0,77,81, 86,0,84,81, 83,0,79,74, 79,83,86,0,
+    84,0,79,76, 72,0,76,79, 81,0,79,76, 73,0,76,81,
+    // B: Soaring joyful Puyo chorus! (F -> G -> Em -> Am -> F -> G -> C -> G7)
+    81,81,0,84, 0,81,77,81, 79,79,0,83, 0,86,83,79,
+    76,79,83,84, 0,83,79,76, 81,84,88,84, 81,0,79,0,
+    86,0,84,81, 77,0,81,84, 83,0,79,74, 79,0,83,86,
+    88,0,86,84, 86,0,84,83, 84,0,79,0, 72,0,79,84
+  ],
+  BTL_H:[
+    69,0,72,74, 0,77,74,72, 71,0,74,79, 0,74,71,0,
+    67,0,71,74, 76,0,74,71, 72,0,69,64, 69,72,76,0,
+    69,0,72,74, 77,0,76,74, 74,0,71,67, 71,74,79,0,
+    76,0,72,67, 64,0,67,72, 73,0,72,69, 69,0,73,76,
+    72,72,0,77, 0,72,69,72, 71,71,0,74, 0,79,74,71,
+    67,71,74,76, 0,74,71,67, 72,76,81,76, 72,0,71,0,
+    77,0,76,72, 69,0,72,77, 74,0,71,67, 71,0,74,79,
+    79,0,77,76, 77,0,76,74, 76,0,72,0, 64,0,71,74
+  ],
+  BTL_B:[
+    // Funky slap FM bass with octave pops!
+    38,0,50,38, 38,50,41,43, 43,0,55,43, 43,55,47,43,
+    40,0,52,40, 40,52,43,45, 45,0,57,45, 45,57,43,40,
+    38,0,50,38, 41,53,38,41, 43,0,55,43, 47,55,43,47,
+    48,0,60,48, 52,0,55,48, 45,0,57,45, 49,0,45,43,
+    41,0,53,41, 41,53,45,41, 43,0,55,43, 43,55,47,43,
+    40,0,52,40, 44,56,40,44, 45,0,57,45, 43,0,40,0,
+    38,0,50,38, 41,53,45,41, 43,0,55,43, 47,59,55,43,
+    48,0,60,48, 43,0,55,43, 48,0,55,43, 36,0,43,47
+  ],
+  /* --- Track 4: PINCH / DANGER Battle ("Panic! Warning!" — 64 steps, classic urgent Puyo Pinch!) --- */
+  PINCH_L:[
+    76,79,80,79, 76,0,79,0, 81,84,83,81, 79,0,76,0,
+    77,81,83,81, 77,0,74,0, 76,79,83,84, 83,0,79,0,
+    88,0,87,88, 84,0,81,0, 86,0,85,86, 83,0,79,0,
+    84,83,81,79, 77,76,74,76, 79,83,88,0, 83,0,79,0
+  ],
+  PINCH_B:[
+    45,57,45,57, 44,56,44,56, 43,55,43,55, 42,54,42,54,
+    41,53,41,53, 40,52,40,52, 40,52,44,56, 47,59,40,44,
+    45,57,45,57, 48,60,45,57, 43,55,43,55, 47,59,43,55,
+    41,53,41,53, 38,50,41,53, 40,52,44,56, 40,0,47,0
+  ],
+  schedStep(t0){
+    if(this.mode==='silent') return;
+    if(G && G.paused && !$('sc-battle').classList.contains('hidden')) return;
+    if(this.mode==='menu'){
+      const i=this.step%64;
+      const l=this.MENU_L[i], b=this.MENU_B[i];
+      if(l) this.fmVoice(this.m2f(l), .16, {vol:.058, when:t0, ratio:2, idx:this.m2f(l)*1.4, mDec:.09, mus:true, echo:i%8===0});
+      if(b) this.fmVoice(this.m2f(b), .17, {vol:.1, when:t0, ratio:1, idx:this.m2f(b)*1.3, mDec:.08, mus:true});
+      if(i%4===2){
+        const ch=this.MENU_C[Math.floor(i/4)%16];
+        if(ch) ch.forEach(m=>this.voice(this.m2f(m), .075, {type:'triangle', vol:.038, when:t0, mus:true}));
+      }
+      if(i%8===0) this.drum('kick', t0, 0.16, true);
+      if(i%8===4) this.drum('snare', t0, 0.08, true);
+      if(i%4===2) this.drum('hat', t0, 0.032, true);
+      if(i%16===14) this.drum('wood', t0, 0.065, true);
+    } else if(this.mode==='select'){
+      const i=this.step%64;
+      const l=this.SEL_L[i], b=this.SEL_B[i];
+      if(l) this.fmVoice(this.m2f(l), .12, {vol:.055, when:t0, ratio:3, idx:this.m2f(l)*1.6, mDec:.07, mus:true, echo:i%8===0});
+      if(b) this.fmVoice(this.m2f(b), .13, {vol:.095, when:t0, ratio:2, idx:this.m2f(b)*2.2, mDec:.06, mus:true});
+      if(i%4===0) this.drum('kick', t0, 0.17, true);
+      if(i%8===4) this.drum('snare', t0, 0.095, true);
+      if(i%2===1) this.drum(i%8===7?'ohat':'hat', t0, 0.036, true);
+    } else if(this.danger){
+      // Classic Puyo Pinch BGM!
+      const i=this.step%64;
+      const l=this.PINCH_L[i], b=this.PINCH_B[i];
+      if(l) this.fmVoice(this.m2f(l), .095, {vol:.064, when:t0, ratio:2, idx:this.m2f(l)*2.2, mDec:.055, mus:true, echo:i%8===0});
+      if(b) this.fmVoice(this.m2f(b), .1, {vol:.105, when:t0, ratio:2, idx:this.m2f(b)*2.5, mDec:.05, mus:true});
+      // Frantic high bell warning ostinato
+      if(i%4===0 || i%4===2) this.voice(this.m2f(i%4===0?88:83), .045, {type:'square', vol:.024, when:t0, cut:2600, mus:true});
+      if(i%4===0) this.drum('kick', t0, 0.22, true);
+      if(i%4===2) this.drum('snare', t0, 0.11, true);
+      if(i%2===1) this.drum('hat', t0, 0.044, true);
+      if(i===60) this.drum('tomHi', t0, 0.12, true);
+      if(i===62) this.drum('tomLo', t0, 0.13, true);
+    } else {
+      // Normal Battle: Compile FM Funk-Pop!
+      const i=this.step%128;
+      const l=this.BTL_L[i], h=this.BTL_H[i], b=this.BTL_B[i];
+      if(l) this.fmVoice(this.m2f(l), .125, {vol:.062, when:t0, ratio:2, idx:this.m2f(l)*2.0, mDec:.075, mus:true, echo:i%16===0});
+      if(h) this.voice(this.m2f(h), .1, {type:'triangle', vol:.04, when:t0, mus:true});
+      if(b) this.fmVoice(this.m2f(b), .13, {vol:.098, when:t0, ratio:2, idx:this.m2f(b)*2.6, mDec:.06, mus:true});
+      if(i%4===0) this.drum('kick', t0, 0.2, true);
+      if(i%8===4) this.drum('snare', t0, 0.115, true);
+      if(i%2===1) this.drum(i%8===7?'ohat':'hat', t0, 0.038, true);
+      if(i%32===28) this.drum('tomHi', t0, 0.11, true);
+      if(i%32===30) this.drum('tomLo', t0, 0.12, true);
+    }
+  },
+  startMusic(){
+    if(!this.ctx||this.timer||!this.on||!this.bgm) return;
+    this.next=this.ctx.currentTime+0.06;
+    this.timer=setInterval(()=>{
+      if(!this.ctx||!this.on||!this.bgm||document.hidden) return;
+      const bpm = this.mode==='menu'? 130 : (this.mode==='select'? 140 : (this.danger? 186 : 156));
+      const spb = 60/bpm/4;
+      if(this.next < this.ctx.currentTime - 0.1) this.next = this.ctx.currentTime + 0.02;
+      while(this.next < this.ctx.currentTime + 0.22){
+        const pausedBattle = G && G.paused && !$('sc-battle').classList.contains('hidden');
+        if(!pausedBattle){
+          this.schedStep(this.next);
+          this.step++;
+        }
+        this.next += spb;
+      }
+    }, 50);
+  },
+  stopMusic(){ if(this.timer){clearInterval(this.timer); this.timer=null;} }
+};
+
+/* ================= opponents ================= */
+const OPPS=[
+ o('mogu01','🐣','ピョタ','Pyota','皮塔',1,{gap:4300,step:430,avg:2,maxC:3,pow:.5,clumsy:.30}),
+ o('nyan02','🐱','ニャンヤ','Nyanya','喵喵',1,{gap:4100,step:420,avg:2,maxC:3,pow:.6,clumsy:.28}),
+ o('wan03','🐶','ワン吉','Wankichi','汪吉',1,{gap:3900,step:400,avg:2,maxC:3,pow:.7,clumsy:.25}),
+ o('gero04','🐸','ゲロ子','Geroko','呱呱',1,{gap:3700,step:390,avg:2,maxC:4,pow:.7,clumsy:.22}),
+ o('usagi5','🐰','ウサ美','Usami','兔美',2,{gap:3500,step:380,avg:3,maxC:4,pow:.8,clumsy:.20}),
+ o('buta06','🐷','ブタ雄','Butao','哼哼',2,{gap:3400,step:370,avg:3,maxC:4,pow:.9,clumsy:.18}),
+ o('konnya7','🦊','コンニャ','Konnya','狐狸仙',2,{gap:3200,step:360,avg:3,maxC:4,pow:1.0,clumsy:.17}),
+ o('tanu08','🦝','タヌ吉','Tanukichi','狸宝',2,{gap:3000,step:350,avg:3,maxC:5,pow:1.0,clumsy:.15}),
+ o('saru09','🐵','サル夫','Saruo','毛毛',2,{gap:2900,step:340,avg:3,maxC:5,pow:1.1,clumsy:.14}),
+ o('pank10','🐼','パン太','Panta','团团',3,{gap:2800,step:330,avg:4,maxC:5,pow:1.1,clumsy:.13}),
+ o('howl11','🦉','ホーロー','Horo','咕咕',3,{gap:2700,step:320,avg:4,maxC:5,pow:1.2,clumsy:.12}),
+ o('duck12','🦆','カモ子','Kamoko','嘎嘎',3,{gap:2600,step:320,avg:4,maxC:6,pow:1.2,clumsy:.12}),
+ o('ika133','🦑','イカ丸','Ikamaru','鱿丸',3,{gap:2500,step:310,avg:4,maxC:6,pow:1.3,clumsy:.11}),
+ o('kani14','🦀','カニ吉','Kanikichi','钳钳',3,{gap:2400,step:300,avg:4,maxC:6,pow:1.3,clumsy:.10}),
+ o('ebi155','🦐','エビ丸','Ebimaru','虾丸',4,{gap:2300,step:290,avg:5,maxC:6,pow:1.4,clumsy:.10}),
+ o('sames6','🦈','サメオ','Sameo','鲨男',4,{gap:2200,step:280,avg:5,maxC:7,pow:1.5,clumsy:.09}),
+ o('hebi17','🐍','ヘビ子','Hebiko','蛇子',4,{gap:2100,step:275,avg:5,maxC:7,pow:1.5,clumsy:.08}),
+ o('toka18','🦎','トカゲル','Tokageru','蜥蜴君',4,{gap:2000,step:270,avg:5,maxC:7,pow:1.6,clumsy:.08}),
+ o('don199','🦖','ドンキー','Donky','多奇诺',4,{gap:1900,step:260,avg:6,maxC:7,pow:1.7,clumsy:.07}),
+ o('yure20','👻','バケモン','Bakemon','幽灵鬼',5,{gap:1800,step:250,avg:6,maxC:8,pow:1.8,clumsy:.06}),
+ o('robo21','🤖','ロボ田','Robota','机兵',5,{gap:1700,step:240,avg:6,maxC:8,pow:1.9,clumsy:.05}),
+ o('gazi22','👾','ガジアン','Gazian','加兹安',5,{gap:1600,step:230,avg:7,maxC:9,pow:2.0,clumsy:.05}),
+ o('kabo23','🎃','カボチャン','Kabocha','南瓜王',5,{gap:1500,step:220,avg:7,maxC:9,pow:2.1,clumsy:.04}),
+ o('quee24','👑','プリン王','Pudding King','布丁王',5,{gap:1400,step:210,avg:8,maxC:10,pow:2.2,clumsy:.03}),
+];
+function o(id,e,ja,en,zh,diff,p){ return {id,e,ja,en,zh,diff,p, name(){ return this[LANG]; }}; }
+
+/* ================= dom ================= */
+function $(id){ return document.getElementById(id); }
+const cv=$('cv'), ctx=cv.getContext('2d');
+const cvo=$('cv-opp'), ctxo=cvo.getContext('2d');
+const cvh=$('cv-hold'), ctxh=cvh.getContext('2d');
+const cvn=$('cv-next'), ctxn=cvn.getContext('2d');
+const bgCv=$('bg-canvas'), bgCtx=bgCv.getContext('2d');
+const fxCv=$('fx-overlay'), fxCtx=fxCv.getContext('2d');
+let CELL=30, OC=23, DPR=1;
+
+/* ================= classic Puyo world & screen fx ================= */
+const WorldFX={
+  paras:[], bursts:[], meteors:[], confetti:[], comicWords:[], lastT:0,
+  init(){
+    for(let i=0;i<7;i++) this.spawnPara(true);
+    requestAnimationFrame(ts=>this.tick(ts));
+  },
+  spawnPara(randY){
+    const w=window.innerWidth||960, h=window.innerHeight||600;
+    this.paras.push({
+      x:Math.random()*w,
+      y:randY? Math.random()*h*0.75 : -45,
+      vy:14+Math.random()*16,
+      sway:Math.random()*6.28,
+      swaySpd:1.2+Math.random()*1.2,
+      col:1+Math.floor(Math.random()*4),
+      sz:11+Math.random()*7,
+      kind:Math.random()<0.58?'para':'bubble'
+    });
+  },
+  chainCelebration(chain, isPlayer){
+    if(this.bursts.length>90) return;
+    const w=window.innerWidth||960, h=window.innerHeight||600;
+    const n=Math.min(4, 1+Math.floor(chain/2));
+    for(let b=0;b<n;b++){
+      const cx=w*(0.15+Math.random()*0.7), cy=h*(0.12+Math.random()*0.38);
+      const pal=['#ffdc3d','#ff425b','#3cd866','#3898ff','#ff78c8','#ffffff'];
+      const col=pick(pal);
+      for(let i=0;i<14 && this.bursts.length<110;i++){
+        const ang=(Math.PI*2*i)/14+Math.random()*0.2, spd=70+Math.random()*130;
+        this.bursts.push({x:cx,y:cy,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-20,col,r:4+Math.random()*4,t:0,max:0.85+Math.random()*0.35});
+      }
+    }
+    if(chain>=2 && this.comicWords.length<6){
+      const spells=I18N[LANG].spells;
+      const spell=spells[Math.min(chain-1, spells.length-1)];
+      this.comicWords.push({
+        txt:spell,
+        x:w*(isPlayer? (0.12+Math.random()*0.24) : (0.64+Math.random()*0.24)),
+        y:h*(0.16+Math.random()*0.24),
+        rot:(Math.random()-.5)*0.32,
+        col:isPlayer?'#ffe84d':'#ff85d4',
+        t:0, max:1.15
+      });
+    }
+  },
+  shootGarbage(fromPlayer, lines){
+    if(this.meteors.length>24) return;
+    const r1=cv.getBoundingClientRect(), r2=cvo.getBoundingClientRect();
+    if(!r1.width || !r2.width) return;
+    const src=fromPlayer?r1:r2, dst=fromPlayer?r2:r1;
+    const sx=src.left+src.width*0.5, sy=src.top+src.height*0.35;
+    const tx=dst.left+dst.width*0.5, ty=dst.top+dst.height*0.03;   // aim at top: ojama rains down from sky
+    const count=Math.min(6, Math.max(1, lines));
+    for(let i=0;i<count;i++){
+      this.meteors.push({
+        sx, sy, tx:tx+(Math.random()-.5)*40, ty:ty+(Math.random()-.5)*20,
+        cx:(sx+tx)*0.5+(Math.random()-.5)*60, cy:Math.min(sy,ty)-90-Math.random()*65,
+        t:-i*0.055, dur:0.46, col:fromPlayer?'#ffdc3d':'#ff425b', sz:12+Math.min(10,lines*1.5)
+      });
+    }
+  },
+  winConfetti(){
+    const w=window.innerWidth||960;
+    const pal=['#ffdc3d','#ff425b','#3cd866','#3898ff','#ff78c8','#ffa91a'];
+    for(let i=0;i<68 && this.confetti.length<104;i++){
+      this.confetti.push({
+        x:Math.random()*w, y:-20-Math.random()*180,
+        vx:(Math.random()-.5)*70, vy:110+Math.random()*140,
+        rot:Math.random()*6.28, vr:(Math.random()-.5)*8,
+        w:7+Math.random()*6, h:5+Math.random()*5, col:pick(pal), t:0, max:3.2
+      });
+    }
+  },
+  tick(ts){
+    requestAnimationFrame(t2=>this.tick(t2));
+    const dt=Math.min(0.05, (ts-(this.lastT||ts))/1000); this.lastT=ts;
+    const w=window.innerWidth||960, h=window.innerHeight||600;
+    bgCtx.clearRect(0,0,w,h);
+    while(this.paras.length<7) this.spawnPara(false);
+    for(let i=this.paras.length-1;i>=0;i--){
+      const p=this.paras[i];
+      p.y+=p.vy*dt; p.sway+=p.swaySpd*dt;
+      const px=p.x+Math.sin(p.sway)*18;
+      if(p.y>h+50){ this.paras.splice(i,1); continue; }
+      bgCtx.save();
+      if(p.kind==='bubble'){
+        bgCtx.globalAlpha=0.45;
+        bgCtx.strokeStyle='#fff'; bgCtx.lineWidth=2;
+        bgCtx.fillStyle='rgba(255,255,255,0.22)';
+        bgCtx.beginPath(); bgCtx.arc(px,p.y,p.sz*0.8,0,Math.PI*2); bgCtx.fill(); bgCtx.stroke();
+        bgCtx.fillStyle='#fff'; bgCtx.beginPath(); bgCtx.arc(px-p.sz*0.28,p.y-p.sz*0.28,p.sz*0.2,0,Math.PI*2); bgCtx.fill();
+      } else {
+        const r=p.sz;
+        bgCtx.translate(px,p.y);
+        bgCtx.rotate(Math.sin(p.sway)*0.16);
+        bgCtx.strokeStyle='#181342'; bgCtx.lineWidth=1.5;
+        bgCtx.beginPath(); bgCtx.moveTo(-r*1.15,-r*0.9); bgCtx.lineTo(-r*0.35,0);
+        bgCtx.moveTo(r*1.15,-r*0.9); bgCtx.lineTo(r*0.35,0); bgCtx.stroke();
+        bgCtx.fillStyle='#fff7df';
+        bgCtx.beginPath(); bgCtx.arc(0,-r*0.9,r*1.2,Math.PI,0); bgCtx.closePath(); bgCtx.fill(); bgCtx.stroke();
+        bgCtx.fillStyle=PCOL[p.col];
+        bgCtx.beginPath(); bgCtx.arc(0,-r*0.9,r*0.6,Math.PI,0); bgCtx.closePath(); bgCtx.fill();
+        bgCtx.fillStyle=PCOL[p.col];
+        bgCtx.beginPath(); bgCtx.ellipse(0,r*0.35,r*0.74,r*0.64,0,0,Math.PI*2); bgCtx.fill(); bgCtx.stroke();
+        bgCtx.fillStyle='#fff';
+        bgCtx.beginPath(); bgCtx.ellipse(-r*0.22,r*0.3,r*0.18,r*0.23,0,0,Math.PI*2); bgCtx.ellipse(r*0.22,r*0.3,r*0.18,r*0.23,0,0,Math.PI*2); bgCtx.fill();
+        bgCtx.fillStyle='#181342';
+        bgCtx.beginPath(); bgCtx.arc(-r*0.2,r*0.31,r*0.09,0,Math.PI*2); bgCtx.arc(r*0.2,r*0.31,r*0.09,0,Math.PI*2); bgCtx.fill();
+      }
+      bgCtx.restore();
+    }
+    for(let i=this.bursts.length-1;i>=0;i--){
+      const b=this.bursts[i]; b.t+=dt;
+      if(b.t>=b.max){ this.bursts.splice(i,1); continue; }
+      b.x+=b.vx*dt; b.y+=b.vy*dt; b.vy+=180*dt;
+      const k=1-b.t/b.max;
+      bgCtx.save(); bgCtx.globalAlpha=k; bgCtx.fillStyle=b.col;
+      bgCtx.strokeStyle='#181342'; bgCtx.lineWidth=1.5;
+      drawStar(bgCtx,b.x,b.y,5,b.r*(0.5+k*0.7),b.r*0.45);
+      bgCtx.fill(); bgCtx.stroke(); bgCtx.restore();
+    }
+    for(let i=this.comicWords.length-1;i>=0;i--){
+      const cw=this.comicWords[i]; cw.t+=dt;
+      if(cw.t>=cw.max){ this.comicWords.splice(i,1); continue; }
+      const k=cw.t/cw.max;
+      const sc=k<0.18? (0.4+k/0.18*0.85) : (1.25-k*0.25);
+      bgCtx.save();
+      bgCtx.globalAlpha=k>0.75?(1-k)/0.25:1;
+      bgCtx.translate(cw.x, cw.y-k*24); bgCtx.rotate(cw.rot); bgCtx.scale(sc,sc);
+      bgCtx.font='900 28px "Hiragino Maru Gothic ProN","Rounded Mplus 1c","Segoe UI",sans-serif';
+      bgCtx.textAlign='center'; bgCtx.textBaseline='middle';
+      bgCtx.lineWidth=6.5; bgCtx.strokeStyle='#181342'; bgCtx.strokeText(cw.txt,0,0);
+      bgCtx.fillStyle=cw.col; bgCtx.fillText(cw.txt,0,0);
+      bgCtx.restore();
+    }
+    fxCtx.clearRect(0,0,w,h);
+    for(let i=this.meteors.length-1;i>=0;i--){
+      const m=this.meteors[i]; m.t+=dt;
+      if(m.t<0) continue;
+      if(m.t>=m.dur){ this.meteors.splice(i,1); continue; }
+      const u=m.t/m.dur, iu=1-u;
+      const x=iu*iu*m.sx + 2*iu*u*m.cx + u*u*m.tx;
+      const y=iu*iu*m.sy + 2*iu*u*m.cy + u*u*m.ty;
+      fxCtx.save();
+      for(let s=1;s<=4;s++){
+        const tu=Math.max(0,u-s*0.045), tiu=1-tu;
+        const tx2=tiu*tiu*m.sx + 2*tiu*tu*m.cx + tu*tu*m.tx;
+        const ty2=tiu*tiu*m.sy + 2*tiu*tu*m.cy + tu*tu*m.ty;
+        fxCtx.globalAlpha=(1-s*0.2)*0.72;
+        fxCtx.fillStyle=m.col;
+        fxCtx.beginPath(); fxCtx.arc(tx2,ty2,m.sz*(1-s*0.18),0,Math.PI*2); fxCtx.fill();
+      }
+      fxCtx.globalAlpha=1;
+      fxCtx.translate(x,y); fxCtx.rotate(u*10);
+      fxCtx.fillStyle='#eef8ff'; fxCtx.strokeStyle='#181342'; fxCtx.lineWidth=2.5;
+      drawStar(fxCtx,0,0,5,m.sz,m.sz*0.52); fxCtx.fill(); fxCtx.stroke();
+      fxCtx.restore();
+    }
+    for(let i=this.confetti.length-1;i>=0;i--){
+      const c=this.confetti[i]; c.t+=dt;
+      if(c.t>=c.max || c.y>h+30){ this.confetti.splice(i,1); continue; }
+      c.x+=c.vx*dt+Math.sin(c.t*4+i)*0.9; c.y+=c.vy*dt; c.rot+=c.vr*dt;
+      fxCtx.save();
+      fxCtx.globalAlpha=c.t>c.max-0.5?(c.max-c.t)/0.5:1;
+      fxCtx.translate(c.x,c.y); fxCtx.rotate(c.rot);
+      fxCtx.fillStyle=c.col; fxCtx.strokeStyle='#181342'; fxCtx.lineWidth=1.2;
+      fxCtx.fillRect(-c.w/2,-c.h/2,c.w,c.h); fxCtx.strokeRect(-c.w/2,-c.h/2,c.w,c.h);
+      fxCtx.restore();
+    }
+  }
+};
+function drawStar(x,cx,cy,spikes,rOut,rIn){
+  x.beginPath();
+  for(let i=0;i<spikes*2;i++){
+    const rad=(i%2===0)?rOut:rIn, a=(i*Math.PI)/spikes - Math.PI/2;
+    if(i===0) x.moveTo(cx+Math.cos(a)*rad, cy+Math.sin(a)*rad);
+    else x.lineTo(cx+Math.cos(a)*rad, cy+Math.sin(a)*rad);
+  }
+  x.closePath();
+}
+
+/* ================= screens & static i18n ================= */
+let resultTimer=null, oppHitTimer=null;
+function showScreen(id){
+  clearTimeout(resultTimer);
+  for(const s of ['sc-title','sc-select','sc-battle']) $(s).classList.toggle('hidden', s!==id);
+  $('sc-result').classList.add('hidden'); $('sc-pause').classList.add('hidden');
+  if(id!=='sc-battle') document.body.classList.remove('danger-bg');
+  if(Snd.setMode) Snd.setMode(id==='sc-battle' ? 'battle' : (id==='sc-select' ? 'select' : 'menu'));
+}
+function renderBigLogo(){
+  const box=$('biglogo'); if(!box) return;
+  const text=t('title');
+  box.innerHTML='';
+  let ci=0;
+  for(const ch of Array.from(text)){
+    const d=document.createElement('div');
+    if(ch===' '){ d.className='puyoword sp'; }
+    else {
+      d.className='puyoword g'+((ci%4)+1);
+      d.style.animationDelay=((ci%9)*0.11).toFixed(2)+'s';
+      d.textContent=ch;
+      ci++;
+    }
+    box.appendChild(d);
+  }
+}
+function applyLang(){
+  document.documentElement.lang = LANG;
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{ el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n2]').forEach(el=>{ el.textContent = LANG==='ja'?'H':(LANG==='zh'?'存':'H'); });
+  document.querySelectorAll('.langbtn').forEach(b=>b.classList.toggle('act', b.dataset.lang===LANG));
+  $('logo-name').textContent = t('title');
+  renderBigLogo();
+  renderRank($('rank-list'));
+  renderOppGrid();
+  $('plays-info').textContent = t('plays')+': '+save.plays;
+  if(typeof PAD!=='undefined' && PAD.badge) PAD.badge();
+  if(G){
+    if(G.opp){
+      $('vs-opp-name').textContent=G.opp.name();
+      $('enemy-name').textContent=G.opp.name();
+      $('opp2-name').textContent=G.opp.name();
+    }
+    updateStats();
+  }
+}
+function renderRank(el, hlIdx){
+  const list = save.scores.slice(0,10);
+  el.innerHTML='';
+  if(!list.length){ const d=document.createElement('div'); d.style.opacity='.6'; d.style.fontSize='.8rem'; d.textContent='---'; el.appendChild(d); return; }
+  list.forEach((s,i)=>{
+    const r=document.createElement('div'); r.className='rankrow';
+    const rank=document.createElement('span'); rank.className='rk r'+(i+1);
+    rank.textContent=rankText(i);
+    const opponent=document.createElement('span'); opponent.textContent=String(s.o||'');
+    const name=document.createElement('span'); name.className='nm'; name.textContent=String(s.n||'');
+    const score=document.createElement('span'); score.className='sc'; score.textContent=String(s.s);
+    r.append(rank,opponent,name,score);
+    if(hlIdx===i){ r.style.background='#353185'; r.style.borderRadius='6px'; }
+    el.appendChild(r);
+  });
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function renderOppGrid(){
+  const g=$('opp-grid'); g.innerHTML='';
+  const wU=t('winRec'), lU=t('loseRec');
+  OPPS.forEach(op=>{
+    const rec = save.rec[op.id]||{w:0,l:0};
+    const c=document.createElement('div'); c.className='oppcard'+(rec.w>0?' beaten':'')+(op.diff===5?' lockhint':'');
+    c.dataset.oppid=op.id;
+    c.innerHTML='<div class="face">'+op.e+'</div><div class="onm">'+esc(op.name())+'</div>'+
+      '<div class="stars">'+'★'.repeat(op.diff)+'☆'.repeat(5-op.diff)+'</div>'+
+      '<div class="rec">'+(rec.w||0)+wU+' '+(rec.l||0)+lU+'</div>';
+    c.addEventListener('click',()=>{ Snd.ensure(); Snd.sfx('click'); startBattle(op); });
+    g.appendChild(c);
+  });
+}
+function renderOjamaTray(el, total){
+  if(!el) return;
+  const key = total+'|'+LANG;
+  if(el._lastKey===key) return;
+  el._lastKey=key;
+  el.classList.toggle('has-ojama', total>0);
+  if(total<=0){
+    el.innerHTML='<span class="oj-empty">'+esc(t('ojamaOk'))+'</span>';
+    return;
+  }
+  let rem=total, html='';
+  while(rem>=10){ html+='<span class="oj-ic">👑</span>'; rem-=10; }
+  while(rem>=5){ html+='<span class="oj-ic">🌙</span>'; rem-=5; }
+  while(rem>=3){ html+='<span class="oj-ic">⭐</span>'; rem-=3; }
+  while(rem>=2){ html+='<span class="oj-big"></span>'; rem-=2; }
+  while(rem>=1){ html+='<span class="oj-orb"></span>'; rem-=1; }
+  html+='<span class="oj-cnt">'+esc(tpl('ojamaRows',{n:total}))+'</span>';
+  el.innerHTML=html;
+}
+function flashOffsetTray(id){
+  const el=$(id); if(!el) return;
+  el.classList.add('offset-flash');
+  setTimeout(()=>{ if(el) el.classList.remove('offset-flash'); }, 360);
+}
+
+/* ================= talk ================= */
+function addTalk(kind, text){
+  const list=$('talk-list');
+  const colors={good:'var(--yellow)',bad:'var(--red)',warn:'var(--orange)',opp:'var(--blue)',sys:'var(--green)'};
+  const d=document.createElement('div');
+  d.innerHTML='<span class="dot" style="color:'+(colors[kind]||'#fff')+'">●</span>'+esc(text);
+  list.prepend(d);
+  while(list.children.length>14) list.removeChild(list.lastChild);
+  Snd.sfx('bubble');
+}
+let bubbleTimer=null;
+function bubble(text, who){
+  const el = who==='enemy' ? $('enemy-bubble') : $('char-bubble');
+  if(who==='enemy'){ el.classList.remove('hidden'); }
+  el.textContent = text;
+  if(who!=='enemy'){
+    clearTimeout(bubbleTimer);
+    bubbleTimer=setTimeout(()=>{ el.textContent='…'; }, 4200);
+  } else {
+    clearTimeout(el._t); el._t=setTimeout(()=>{ el.classList.add('hidden'); }, 3600);
+  }
+}
+
+/* ================= battle engine ================= */
+const COLS=10, ROWS=13;          // row 0 hidden, rows 1..12 visible
+const NCOL=4;                    // color puyo ids 1..4, 5 = garbage, 6 = sim sentinel
+const PCOL=['','#2fd44c','#ffcf14','#ff3b4e','#2c8cff','#dbeeff'];
+const SEND_TBL=[0,0,1,2,4,6,8,10,12,14,16,18,20,22];  // index=chain
+const CHAIN_BONUS=[1,2,3,4,5,6,7,8,10,11,12,13,15,16,17,18,20,21,22,24,99,99,99,99,99,99,99,99,99,99];
+function fixedTbl(n){ return n<=20? [0,0,0,0,12,24,44,66,92,122,156,194,236,282,332,386,444,506,572,642,716][n] : 716+(n-20)*80; }
+
+let G=null, O=null, rafId=0, lastT=0;
+
+function newField(){ return Array.from({length:ROWS},()=>new Array(COLS).fill(0)); }
+function inField(r,c){ return r>=0 && r<ROWS && c>=0 && c<COLS; }
+function puyoCells(p){
+  const off=[[0,1],[1,0],[0,-1],[-1,0]];
+  return [[p.r,p.c],[p.r+off[p.rot][0], p.c+off[p.rot][1]]];
+}
+function cellsOk(cells, f){ return cells.every(([r,c])=> r<ROWS && c>=0 && c<COLS && r>=0 && f[r][c]===0); }
+function applyGravity(f){
+  let fallMap=null, moved=false;
+  for(let c=0;c<COLS;c++){
+    let write=ROWS-1;
+    for(let r=ROWS-1;r>=0;r--){
+      if(f[r][c]!==0){
+        if(write!==r){
+          f[write][c]=f[r][c]; f[r][c]=0;
+          (fallMap=fallMap||{})[write+','+c]=r;
+          moved=true;
+        }
+        write--;
+      }
+    }
+  }
+  return {moved, fallMap};
+}
+
+function randColor(){ return 1+Math.floor(Math.random()*NCOL); }
+function makePiece(){ return {r:0,c:4,rot:0,cols:[randColor(),randColor()]}; }
+
+function startBattle(op){
+  clearTimeout(resultTimer);
+  clearTimeout(oppHitTimer);
+  G={
+    field:newField(), next:[makePiece(),makePiece(),makePiece()], hold:null, holdUsed:false,
+    piece:null, phase:'spawn', timer:300, fallT:0, groundT:0, softT:0, lockResets:0,
+    lastRotFailDir:0, lastRotFailAt:0, justLocked:false,
+    chain:0, maxChain:0, score:0, buri:0, time:0, lv:1, pend:[], badges:[], fx:[], sparks:[], squish:{},
+    popping:[], convert:[], fallMap:null, gfall:null,
+    preview:null, ghost:null, over:false, paused:false, dangerTalk:0, missStreak:0, everPopped:false, shake:0,
+    opp:op
+  };
+  startOpp(op);
+  document.body.classList.remove('danger-bg');
+  $('vs-opp-face').textContent=op.e; $('vs-opp-name').textContent=op.name();
+  $('vs-me').textContent=(save.name||'PLAYER').toUpperCase();
+  $('enemy-face').textContent=op.e; $('enemy-name').textContent=op.name();
+  $('opp2-face').textContent=op.e; $('opp2-name').textContent=op.name();
+  $('opp2-chain').textContent=''; $('enemy-bubble').classList.add('hidden');
+  $('talk-list').innerHTML=''; $('char-bubble').textContent='…';
+  $('field-wrap').classList.remove('danger');
+  $('opp-wrap').classList.remove('danger','hit');
+  $('chainword').style.opacity=0;
+  $('ojama-tray-p')._lastKey=''; $('ojama-tray-o')._lastKey='';
+  renderOjamaTray($('ojama-tray-p'), 0);
+  renderOjamaTray($('ojama-tray-o'), 0);
+  bubble(pick(I18N[LANG].bubbleStart));
+  bubble(pick(I18N[LANG].taunts),'enemy');
+  Snd.sfx('start');
+  save.plays++; persist();
+  resize();
+  showScreen('sc-battle');
+  spawnPiece();
+  if(!rafId){ lastT=performance.now(); rafId=requestAnimationFrame(loop); }
+}
+function spawnPiece(){
+  // process garbage arrivals at spawn boundary
+  let lines=0;
+  while(G.pend.length && G.pend[0].t<=G.time){ lines+=G.pend.shift().lines; }
+  if(lines>0){
+    const tops=colTops(G.field);
+    const top=topRow(G.field);
+    if(top-lines<1){                          // crushed from above = loss
+      G.shake=400;
+      Snd.sfx('garbage', lines);
+      addTalk('bad', tpl(pick(I18N[LANG].gotG),{n:lines}));
+      endBattle(false); return;
+    }
+    G.gfall={lines, tops, t:0};
+    G.phase='gfall';
+    return;
+  }
+  const p=G.next.shift(); G.next.push(makePiece());
+  G.piece=p; G.holdUsed=false; G.lockResets=0; G.softT=0; G.lastRotFailDir=0;
+  if(!cellsOk(puyoCells(p),G.field)){ endBattle(false); return; }
+  G.phase='play'; G.fallT=0; G.groundT=0;
+  computePreview(); drawSmall(); updateStats();
+}
+function landGarbage(){
+  const lines=G.gfall.lines;
+  const ok=insertGarbageInto(G.field, lines);
+  G.gfall=null;
+  G.gotGarbage=(G.gotGarbage||0)+lines;
+  G.shake=400;
+  Snd.sfx('garbage', lines);
+  addTalk('bad', tpl(pick(I18N[LANG].gotG),{n:lines}));
+  G.badges.push({txt:'+'+tpl('ojamaRows',{n:lines}), t:950, x:COLS*CELL*0.5, y:CELL*1.5, col:'#ff425b'});
+  if(!ok){ endBattle(false); return; }
+  const top=topRow(G.field);
+  for(let c=0;c<COLS;c++){
+    for(let r=1;r<ROWS;r++){ if(G.field[r][c]===5){ G.squish[r+','+c]=1; break; } }
+  }
+  fxRand(G.fx,G.field,Math.max(1,top-4),Math.min(ROWS-1,top+2),FX_SCARE,3);  // 落ちてくるおじゃまに近いぷよは怯える
+  updateDanger();
+  spawnPiece();
+}
+function topRow(f){
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++) if(f[r][c]) return r;
+  }
+  return ROWS;
+}
+function colTops(f){
+  const tops=new Array(COLS).fill(ROWS);
+  for(let c=0;c<COLS;c++){
+    for(let r=0;r<ROWS;r++){ if(f[r][c]){ tops[c]=r; break; } }
+  }
+  return tops;
+}
+function insertGarbageInto(f, lines){
+  // Ojama falls from the TOP and piles up column-by-column on each column's stack.
+  const tops=colTops(f);
+  for(let c=0;c<COLS;c++) if(tops[c]-lines<1) return false;
+  for(let c=0;c<COLS;c++){
+    for(let i=0;i<lines;i++){
+      f[tops[c]-1-i][c]=5;
+    }
+  }
+  return true;
+}
+
+function tryMove(dr,dc){
+  if(G.phase!=='play'||!G.piece) return false;
+  const cells=puyoCells(G.piece).map(([r,c])=>[r+dr,c+dc]);
+  if(!cellsOk(cells,G.field)) return false;
+  G.piece.r+=dr; G.piece.c+=dc;
+  if(dr!==0){ G.fallT=0; G.groundT=0; }
+  else if(grounded() && G.lockResets<10){ G.groundT=0; G.lockResets++; }
+  computePreview(); Snd.sfx('move'); return true;
+}
+function tryRotate(dir){
+  if(G.phase!=='play'||!G.piece) return;
+  const old=G.piece.rot;
+  const nextRot=(old+dir+4)%4;
+  // Classic Puyo wall kick + floor kick + ceiling kick
+  const kicks=[[0,0],[0,-1],[0,1],[-1,0],[1,0]];
+  let placed=false;
+  for(const [dr,dc] of kicks){
+    const test={r:G.piece.r+dr, c:G.piece.c+dc, rot:nextRot, cols:G.piece.cols};
+    if(cellsOk(puyoCells(test), G.field)){
+      G.piece.r=test.r; G.piece.c=test.c; G.piece.rot=nextRot;
+      placed=true; break;
+    }
+  }
+  if(!placed){
+    // Classic Puyo Puyo Quick-Turn (double-tap same rotate key inside 1-col shaft flips 180 deg)
+    const now=G.time;
+    if(G.lastRotFailDir===dir && now-G.lastRotFailAt<=420){
+      const flipRot=(old+2)%4;
+      for(const [dr,dc] of [[0,0],[-1,0],[1,0]]){
+        const test={r:G.piece.r+dr, c:G.piece.c+dc, rot:flipRot, cols:G.piece.cols};
+        if(cellsOk(puyoCells(test), G.field)){
+          G.piece.r=test.r; G.piece.c=test.c; G.piece.rot=flipRot;
+          placed=true; G.lastRotFailDir=0; break;
+        }
+      }
+    }
+    if(!placed){ G.lastRotFailDir=dir; G.lastRotFailAt=now; return; }
+  } else {
+    G.lastRotFailDir=0;
+  }
+  if(grounded() && G.lockResets<10){ G.groundT=0; G.lockResets++; }
+  computePreview(); Snd.sfx('rot');
+  if(Math.random()<0.15) addFx(G.fx,G.piece.r,G.piece.c,'🌀');
+}
+function grounded(){
+  if(!G||!G.piece) return false;
+  const cells=puyoCells(G.piece);
+  return cells.some(([r,c])=> r+1>=ROWS || G.field[r+1][c]!==0);
+}
+function hardDrop(){
+  if(G.phase!=='play'||!G.piece) return;
+  let n=0;
+  while(true){
+    const cells=puyoCells(G.piece).map(([r,c])=>[r+1,c]);
+    if(!cellsOk(cells,G.field)) break;
+    G.piece.r++; n++;
+  }
+  if(n){
+    computePreview();
+    Snd.sfx('drop');
+    for(const [rr,cc] of puyoCells(G.piece)) addFx(G.fx,rr,cc,pick(FX_DIZZY));
+  }
+  lockPiece();
+}
+function doHold(){
+  if(G.phase!=='play'||!G.piece||G.holdUsed) return;
+  Snd.sfx('hold');
+  const cur={r:0,c:4,rot:0,cols:[...G.piece.cols]};
+  if(G.hold){
+    G.piece=G.hold; G.piece.r=0; G.piece.c=4; G.piece.rot=0;
+  } else {
+    G.piece=G.next.shift(); G.next.push(makePiece());
+    G.piece.r=0; G.piece.c=4; G.piece.rot=0;
+  }
+  if(!cellsOk(puyoCells(G.piece),G.field)){ endBattle(false); return; }
+  G.hold=cur; G.holdUsed=true; G.fallT=0; G.groundT=0; G.lockResets=0; G.softT=0;
+  addFx(G.fx,1,4,'🤔');
+  computePreview(); drawSmall();
+}
+function lockPiece(){
+  if(!G||!G.piece) return;
+  Snd.sfx('lock');
+  const off=[[0,1],[1,0],[0,-1],[-1,0]];
+  const [pr,pc]=[G.piece.r,G.piece.c];
+  const nr=pr+off[G.piece.rot][0], nc=pc+off[G.piece.rot][1];
+  const topped=(pr<1||nr<1);
+  G.field[pr][pc]=G.piece.cols[0];
+  G.field[nr][nc]=G.piece.cols[1];
+  G.piece=null; G.chain=0; G.lockResets=0; G.softT=0;
+  computePreviewClear();
+  if(topped){ endBattle(false); return; }
+  // Classic Puyo Puyo Chigiri (splitting gravity): unsupported half falls before matching!
+  const grav=applyGravity(G.field);
+  if(grav.moved){
+    Snd.sfx('chigiri');
+    G.fallMap=grav.fallMap; G.phase='fallf'; G.fallT2=0; G.justLocked=true;
+    // Squish whichever cell stayed put
+    if(!grav.fallMap[pr+','+pc]) G.squish[pr+','+pc]=1;
+    if(!grav.fallMap[nr+','+nc]) G.squish[nr+','+nc]=1;
+  } else {
+    G.squish[pr+','+pc]=1; G.squish[nr+','+nc]=1;
+    if(!findGroups(G.field).length){          // 消えない設置 → ぷよがブーイング
+      addFx(G.fx,pr,pc,(G.missStreak>=2)?'💢':pick(FX_BOO));
+      addFx(G.fx,nr,nc,pick(FX_BOO));
+    }
+    G.phase='find'; G.timer=80; G.justLocked=false;
+  }
+  updateDanger();
+}
+function findGroups(f){
+  const seen=Array.from({length:ROWS},()=>new Array(COLS).fill(false));
+  const groups=[];
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const v=f[r][c]; if(v<1||v>NCOL||seen[r][c]) continue;
+    const st=[[r,c]], grp=[]; seen[r][c]=true;
+    while(st.length){
+      const [a,b]=st.pop(); grp.push([a,b]);
+      for(const [dr,dc] of [[0,1],[0,-1],[1,0],[-1,0]]){
+        const nr=a+dr,nc=b+dc;
+        if(inField(nr,nc)&&!seen[nr][nc]&&f[nr][nc]===v){ seen[nr][nc]=true; st.push([nr,nc]); }
+      }
+    }
+    if(grp.length>=4) groups.push({color:v, cells:grp});
+  }
+  return groups;
+}
+function beginPop(groups){
+  G.chain++; G.maxChain=Math.max(G.maxChain,G.chain); G.justLocked=false;
+  G.popping=[]; let count=0;
+  for(const g of groups){ count+=g.cells.length; for(const [r,c] of g.cells) G.popping.push([r,c,G.field[r][c]]); }
+  const cheerPool=G.chain>=3?FX_CHEER:FX_PRAISE;
+  for(const g of groups){
+    for(let i=0;i<Math.min(3,g.cells.length);i++){
+      const [r,c]=g.cells[Math.floor(Math.random()*g.cells.length)];
+      addFx(G.fx,r,c,pick(cheerPool));
+    }
+  }
+  const mult=CHAIN_BONUS[Math.min(G.chain-1,CHAIN_BONUS.length-1)];
+  for(const g of groups){
+    G.score += g.cells.length*10*mult + fixedTbl(g.cells.length);
+  }
+  G.score = Math.round(G.score);
+  G.buri += count; G.everPopped=true;
+  const adj=new Set();
+  for(const [r,c] of G.popping){
+    for(const [dr,dc] of [[0,1],[0,-1],[1,0],[-1,0]]){
+      const nr=r+dr,nc=c+dc;
+      if(inField(nr,nc)&&G.field[nr][nc]===5) adj.add(nr+','+nc);
+    }
+  }
+  G.convert=[...adj].map(s=>s.split(',').map(Number));
+  for(const [r,c,colId] of G.popping) spawnBoardSparks(G.sparks, c, r, PCOL[colId], CELL);
+  if(G.chain>=2) WorldFX.chainCelebration(G.chain, true);
+  if(G.chain>=3) G.shake=Math.min(360, 120+G.chain*42);
+  Snd.sfx('pop', G.chain);
+  const cw=$('chainword');
+  if(G.chain>=2){
+    const spells=I18N[LANG].spells;
+    const sp=spells[Math.min(G.chain-1, spells.length-1)];
+    cw.querySelector('.cw-main').textContent=(G.chain>=4?'🔥 ':'✨ ')+G.chain+' '+chainLabel(G.chain)+'!';
+    cw.querySelector('.cw-spell').textContent=sp;
+    cw.style.opacity=1;
+    cw.style.transform='translateX(-50%) scale('+(1+Math.min(.5,G.chain*.08))+') rotate('+((G.chain%2?1:-1)*3.5)+'deg)';
+  }
+  if(G.chain===2) addTalk('good', tpl(pick(I18N[LANG].chain),{c:G.chain}));
+  if(G.chain>=6) addTalk('warn', tpl(pick(I18N[LANG].chainBig),{c:G.chain}));
+  if(G.chain===4) bubble(pick(I18N[LANG].praise));
+  G.phase='pop'; G.popT=0;
+  updateLv();
+}
+function updateLv(){
+  const lv=Math.min(9, 1+Math.floor(G.buri/50));
+  if(lv>G.lv){ G.lv=lv; $('lv-num').textContent=lv; Snd.sfx('lvup'); addTalk('sys', tpl(pick(I18N[LANG].lvup),{lv})); }
+}
+function applyPopAndFall(){
+  for(const [r,c] of G.popping) G.field[r][c]=0;
+  for(const [r,c] of G.convert){ if(G.field[r][c]===5) G.field[r][c]=randColor(); }
+  G.popping=[]; G.convert=[];
+  const grav=applyGravity(G.field);
+  G.fallMap=grav.fallMap;
+  if(grav.moved){ G.phase='fallf'; G.fallT2=0; }
+  else { G.phase='find'; G.timer=60; }
+}
+// Cancel pending incoming rows (classic Puyo Puyo 相殺 / Offset!)
+function cancelPendingPlayer(lines){
+  let cancelled=0;
+  while(lines>0 && G.pend.length){
+    const take=Math.min(lines, G.pend[0].lines);
+    G.pend[0].lines-=take;
+    lines-=take; cancelled+=take;
+    if(G.pend[0].lines<=0) G.pend.shift();
+  }
+  return {rem:lines, cancelled};
+}
+function cancelPendingOpp(lines){
+  let cancelled=0;
+  while(lines>0 && O.pend.length){
+    const take=Math.min(lines, O.pend[0]);
+    O.pend[0]-=take;
+    lines-=take; cancelled+=take;
+    if(O.pend[0]<=0) O.pend.shift();
+  }
+  return {rem:lines, cancelled};
+}
+function endResolveStep(){
+  const groups=findGroups(G.field);
+  if(groups.length){ beginPop(groups); return; }
+  if(G.justLocked){
+    G.justLocked=false;
+    const top=topRow(G.field);
+    fxRand(G.fx,G.field,Math.max(1,top),Math.min(ROWS-1,top+2),FX_BOO,1);
+  }
+  if(G.chain>=2){
+    const base=SEND_TBL[Math.min(G.chain, SEND_TBL.length-1)];
+    const rawLines=Math.min(11, base + Math.floor((G.lv-1)/2));
+    const {rem:lines, cancelled}=cancelPendingPlayer(rawLines);
+    if(cancelled>0){
+      Snd.sfx('offset');
+      flashOffsetTray('ojama-tray-p');
+      G.badges.push({txt:t('offsetWord'), t:950, x:COLS*CELL*0.5, y:CELL*1.8, col:'#3cd866'});
+      addTalk('sys', tpl(pick(I18N[LANG].offsetTalk),{n:cancelled}));
+    }
+    if(lines>0){
+      O.pend.push(lines);
+      Snd.sfx('send', lines);
+      WorldFX.shootGarbage(true, lines);
+      addTalk('good', tpl(pick(I18N[LANG].sendN),{n:lines,name:G.opp.name()}));
+      flashGauge();
+      fxRand(G.fx,G.field,9,12,FX_PRAISE,3);
+    }
+    if(G.chain>=5) bubble('🔥 '+G.chain+' '+chainLabel(G.chain)+'!!');
+    G.missStreak=0;
+  } else if(G.chain===1){
+    G.missStreak=0;
+  } else {
+    G.missStreak++;
+    if(G.missStreak%3===0){ Snd.sfx('boo'); addTalk('bad', pick(I18N[LANG].miss)); bubble(pick(I18N[LANG].miss)); }
+  }
+  if(G.chain>0 && isEmptyField()){
+    G.score += 1000 + G.chain*210;
+    Snd.sfx('allclear'); addTalk('sys', pick(I18N[LANG].allclear)); bubble(pick(I18N[LANG].allclear));
+    // Spawn celebratory emoji bubbles across the cleared field
+    for(const [rr,cc] of [[6,2],[5,4],[6,6],[7,8],[8,3],[8,7]]) addFx(G.fx,rr,cc,pick(FX_CHEER));
+    WorldFX.chainCelebration(5, true);
+    const {rem:acLines, cancelled:acCan}=cancelPendingPlayer(2);
+    if(acCan>0){ Snd.sfx('offset'); flashOffsetTray('ojama-tray-p'); }
+    if(acLines>0){ WorldFX.shootGarbage(true, acLines); O.pend.push(acLines); flashGauge(); }
+  }
+  $('chainword').style.opacity=0;
+  updateDanger();
+  G.phase='spawn'; G.timer=300;
+}
+function isEmptyField(){
+  for(let r=1;r<ROWS;r++)for(let c=0;c<COLS;c++) if(G.field[r][c]) return false;
+  return G.everPopped;
+}
+function flashGauge(){ const g=$('enemy-gauge'); g.style.filter='brightness(2)'; setTimeout(()=>{ if(g) g.style.filter=''; },220); }
+function updateDanger(){
+  let top=ROWS;
+  for(let r=1;r<ROWS&&top===ROWS;r++)for(let c=0;c<COLS;c++) if(G.field[r][c]){ top=r; break; }
+  const danger = top<=3;
+  $('field-wrap').classList.toggle('danger', danger);
+  document.body.classList.toggle('danger-bg', danger);
+  if(Snd.setDanger) Snd.setDanger(danger);
+  if(danger && G.time-G.dangerTalk>6000){ G.dangerTalk=G.time; addTalk('warn', pick(I18N[LANG].danger)); Snd.sfx('warn'); }
+}
+
+/* ---------- preview (chigiri-accurate ghost + deterministic chain numbers) ---------- */
+function landPieceCells(f, p){
+  const sim=f.map(row=>row.slice());
+  const cells=puyoCells(p).map(x=>x.slice());
+  while(true){
+    const moved=cells.map(([rr,cc])=>[rr+1,cc]);
+    if(!moved.every(([rr,cc])=> rr<ROWS && rr>=0 && cc>=0 && cc<COLS && f[rr][cc]===0)) break;
+    cells.forEach(x=>x[0]++);
+  }
+  // Resolve per-cell chigiri landing positions accurately (lower cell first when same column)
+  const order=[0,1];
+  if(cells[0][1]===cells[1][1] && cells[0][0]<cells[1][0]) order.reverse();
+  const landed=[[0,0],[0,0]];
+  for(const idx of order){
+    let [r,c]=cells[idx];
+    while(r+1<ROWS && sim[r+1][c]===0) r++;
+    sim[r][c]=p.cols[idx];
+    landed[idx]=[r,c];
+  }
+  return {sim, landed};
+}
+function computePreview(){
+  if(!G||!G.piece) return;
+  const {sim, landed}=landPieceCells(G.field, G.piece);
+  G.ghost=landed;
+  const steps=simChains(sim);
+  G.preview = steps.length? {cells:landed.map(x=>x.slice()), steps} : null;
+}
+function computePreviewClear(){ G.preview=null; G.ghost=null; }
+function simChains(f){
+  const steps=[];
+  for(let k=0;k<20;k++){
+    const groups=findGroups(f);
+    if(!groups.length) break;
+    steps.push(groups.map(g=>g.cells));
+    for(const g of groups) for(const [r,c] of g.cells) f[r][c]=0;
+    const adj=new Set();
+    for(const g of groups) for(const [r,c] of g.cells)
+      for(const [dr,dc] of [[0,1],[0,-1],[1,0],[-1,0]]){
+        const nr=r+dr,nc=c+dc; if(inField(nr,nc)&&f[nr][nc]===5) adj.add(nr+','+nc);
+      }
+    // Use deterministic neutral placeholder (6) so preview/AI never flickers with random colors
+    for(const s of adj){ const [r,c]=s.split(',').map(Number); f[r][c]=6; }
+    applyGravity(f);
+  }
+  return steps;
+}
+
+/* ---------- opponent field & chain-planning AI ---------- */
+function opCellsAt(r,c,rot){ const off=[[0,1],[1,0],[0,-1],[-1,0]]; return [[r,c],[r+off[rot][0], c+off[rot][1]]]; }
+function fieldHeight(f){ for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(f[r][c]) return ROWS-r; return 0; }
+
+function startOpp(op){
+  O={ f:newField(), next:[makePiece(),makePiece(),makePiece()], piece:null,
+      phase:'spawn', timer:700, fallT:0, chain:0, maxChain:0, score:0, popT:0, fallT2:0,
+      fallMap:null, popping:[], convert:[], pend:[], badges:[], fx:[], sparks:[], squish:{}, topped:false,
+      shake:0, opp:op, dropSpeed: 300-op.diff*38, singles:0, gfall:null, gfallT:0 };
+}
+function enumDrops(f, p){
+  const res=[];
+  for(let rot=0;rot<4;rot++){
+    const spawnR= rot===3?1:0;
+    const dc=opCellsAt(spawnR,0,rot)[1][1];
+    for(let c=0;c<COLS;c++){
+      const cc=c+dc;
+      if(cc<0||cc>=COLS) continue;
+      const init=opCellsAt(spawnR,c,rot);
+      if(!cellsOk(init,f)) continue;
+      const {sim:copy, landed}=landPieceCells(f, {r:spawnR, c, rot, cols:p.cols});
+      const lockR=Math.min(landed[0][0], landed[1][0]);
+      let chain=0, cnt=0;
+      if(findGroups(copy).length){
+        const steps=simChains(copy);
+        chain=steps.length;
+        for(const st of steps) for(const g of st) cnt+=g.length;
+      }
+      res.push({rot,c,r:lockR, copy, chain, cnt, h:fieldHeight(copy)});
+    }
+  }
+  return res;
+}
+function enumLight(f, p){
+  const res=[];
+  for(let rot=0;rot<4;rot++){
+    const spawnR= rot===3?1:0;
+    const dc=opCellsAt(spawnR,0,rot)[1][1];
+    for(let c=0;c<COLS;c++){
+      const cc=c+dc;
+      if(cc<0||cc>=COLS) continue;
+      const init=opCellsAt(spawnR,c,rot);
+      if(!cellsOk(init,f)) continue;
+      const {sim:copy, landed}=landPieceCells(f, {r:spawnR, c, rot, cols:p.cols});
+      const lockR=Math.min(landed[0][0], landed[1][0]);
+      let chain=0, cnt=0;
+      if(findGroups(copy).length){
+        const steps=simChains(copy);
+        chain=steps.length;
+        for(const st of steps) for(const g of st) cnt+=g.length;
+      }
+      res.push({chain, cnt, h:fieldHeight(copy), r:lockR});
+    }
+  }
+  return res;
+}
+function groupProfile(f, k){
+  const seen=Array.from({length:ROWS},()=>new Array(COLS).fill(false));
+  let n=0;
+  for(let r=1;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const v=f[r][c]; if(v<1||v>NCOL||seen[r][c]) continue;
+    const st=[[r,c]]; seen[r][c]=true; let sz=1;
+    while(st.length){
+      const [cr,cc]=st.pop();
+      for(const [dr,dc] of [[0,1],[0,-1],[1,0],[-1,0]]){
+        const nr=cr+dr,nc=cc+dc;
+        if(nr<1||nr>=ROWS||nc<0||nc>=COLS) continue;
+        if(f[nr][nc]===v && !seen[nr][nc]){ seen[nr][nc]=true; sz++; st.push([nr,nc]); }
+      }
+    }
+    if(sz===k) n++;
+  }
+  return n;
+}
+function aiPlan(p, nextP){
+  const f=O.f, d=O.opp.diff;
+  const opts=enumDrops(f,p);
+  if(!opts.length) return null;
+  const curH=fieldHeight(f);
+  const despairH=[10,10,9,9,8][d-1];
+  const jitterAmp=Math.max(16, 260-52*d);
+  const seedRoom=Math.max(0, 1-curH/(despairH+1));
+  const setupSet=new Set(opts.filter(o=>o.chain===0).sort((a,b)=>a.h-b.h).slice(0,12));
+  let best=null, bestS=-Infinity;
+  for(const o of opts){
+    let s;
+    if(o.chain>=2){
+      s=400*o.chain+120*o.chain*o.chain+o.cnt*12+(curH-o.h)*60;
+    } else if(o.chain===1){
+      const despair = curH>=despairH || (O.streak||0)>=4;
+      s = despair ? 300+(curH-o.h)*60 : (d===1?260 : d===2?150 : d===3?30 : d===4?-160 : -340);
+    } else {
+      s=-o.h*o.h*2.5;
+      const g3=groupProfile(o.copy,3), g2=groupProfile(o.copy,2);
+      s+=(260*Math.min(g3,2)+70*Math.min(g2,4))*seedRoom;
+      if(g3>=2 && seedRoom>0.5) s+=380;
+      if(nextP && setupSet.has(o)){
+        let iv=-Infinity;
+        for(const io of enumLight(o.copy,nextP)){
+          if(io.r<1){ continue; }
+          let v;
+          if(io.chain>=2) v=300*io.chain+90*io.chain*io.chain+io.cnt*8;
+          else if(io.chain===1) v=120;
+          else v=-io.h*io.h*2;
+          if(v>iv) iv=v;
+        }
+        if(iv>-Infinity) s+=iv;
+      }
+    }
+    if(o.r<1) s-=800;
+    s+=(Math.random()-.5)*jitterAmp;
+    if(s>bestS){ bestS=s; best=o; }
+  }
+  return best;
+}
+function spawnOpp(){
+  let lines=0;
+  while(O.pend.length){ lines+=O.pend.shift(); }
+  if(lines>0){
+    const tops=colTops(O.f);
+    const top=topRow(O.f);
+    if(top-lines<1){ oppTopOut(); return; }
+    O.gfall={lines, tops}; O.gfallT=0; O.phase='gfall';
+    return;
+  }
+  const p=O.next.shift(); O.next.push(makePiece());
+  const plan=aiPlan(p, O.next[0]);
+  if(!plan){ oppTopOut(); return; }
+  const spawnR= plan.rot===3?1:0;
+  if(!cellsOk(opCellsAt(spawnR,plan.c,plan.rot),O.f)){ oppTopOut(); return; }
+  O.piece={r:spawnR,c:plan.c,rot:plan.rot,cols:p.cols};
+  O.phase='drop'; O.fallT=0;
+  O.dropSpeed= Math.max(70, 300-O.opp.diff*38 + (Math.random()*80-40));
+}
+function tickOpp(dt){
+  if(!O||O.topped) return;
+  if(O.shake>0) O.shake=Math.max(0, O.shake-dt);
+  if(O.phase==='spawn'){
+    O.timer-=dt;
+    if(O.timer<=0) spawnOpp();
+  }
+  else if(O.phase==='drop'){
+    O.fallT+=dt;
+    while(O.phase==='drop' && O.fallT>=O.dropSpeed){
+      O.fallT-=O.dropSpeed;
+      const cells=opCellsAt(O.piece.r+1,O.piece.c,O.piece.rot);
+      if(cellsOk(cells,O.f)) O.piece.r++;
+      else lockOpp();
+    }
+  }
+  else if(O.phase==='find'){ O.timer-=dt; if(O.timer<=0){ const g=findGroups(O.f); if(g.length) beginOppPop(g); else endOppResolve(); } }
+  else if(O.phase==='pop'){ O.popT+=dt; if(O.popT>=230) oppPopFall(); }
+  else if(O.phase==='fallf'){
+    O.fallT2+=dt;
+    if(O.fallT2>=170){
+      if(O.fallMap){ for(const k in O.fallMap) O.squish[k]=0.85; }
+      O.fallMap=null; O.phase='find'; O.timer=40;
+    }
+  }
+  else if(O.phase==='gfall'){ O.gfallT+=dt; if(O.gfallT>=380) oppLandGarbage(); }
+}
+function lockOpp(){
+  const off=[[0,1],[1,0],[0,-1],[-1,0]];
+  const [pr,pc]=[O.piece.r,O.piece.c];
+  const nr=pr+off[O.piece.rot][0], nc=pc+off[O.piece.rot][1];
+  O.f[pr][pc]=O.piece.cols[0];
+  O.f[nr][nc]=O.piece.cols[1];
+  O.piece=null; O.chain=0;
+  if(pr<1||nr<1){ oppTopOut(); return; }
+  const grav=applyGravity(O.f);
+  if(grav.moved){
+    O.fallMap=grav.fallMap; O.phase='fallf'; O.fallT2=0;
+  } else {
+    O.squish[pr+','+pc]=1; O.squish[nr+','+nc]=1;
+    O.phase='find'; O.timer=80;
+  }
+}
+function beginOppPop(groups){
+  O.chain++; O.maxChain=Math.max(O.maxChain,O.chain);
+  O.popping=[]; let cnt=0;
+  for(const g of groups){ cnt+=g.cells.length; for(const [r,c] of g.cells) O.popping.push([r,c,O.f[r][c]]); }
+  for(const g of groups){
+    for(let i=0;i<Math.min(2,g.cells.length);i++){
+      const [r,c]=g.cells[Math.floor(Math.random()*g.cells.length)];
+      addFx(O.fx,r,c,pick(O.chain>=3?FX_CHEER:FX_PRAISE));
+    }
+  }
+  O.score += cnt*10*O.chain + cnt*12*O.chain*O.chain;
+  const adj=new Set();
+  for(const [r,c] of O.popping){
+    for(const [dr,dc] of [[0,1],[0,-1],[1,0],[-1,0]]){
+      const nr=r+dr,nc=c+dc;
+      if(inField(nr,nc)&&O.f[nr][nc]===5) adj.add(nr+','+nc);
+    }
+  }
+  O.convert=[...adj].map(s=>s.split(',').map(Number));
+  for(const [r,c,colId] of O.popping) spawnBoardSparks(O.sparks, c, r, PCOL[colId], OC);
+  if(O.chain>=3) WorldFX.chainCelebration(O.chain, false);
+  $('opp2-chain').textContent='⚡'+O.chain+' '+chainLabel(O.chain);
+  O.phase='pop'; O.popT=0;
+}
+function oppPopFall(){
+  for(const [r,c] of O.popping) O.f[r][c]=0;
+  for(const [r,c] of O.convert){ if(O.f[r][c]===5) O.f[r][c]=randColor(); }
+  O.popping=[]; O.convert=[];
+  const grav=applyGravity(O.f);
+  O.fallMap=grav.fallMap;
+  if(grav.moved){ O.phase='fallf'; O.fallT2=0; }
+  else { O.phase='find'; O.timer=60; }
+}
+function endOppResolve(){
+  const g=findGroups(O.f);
+  if(g.length){ beginOppPop(g); return; }
+  if(O.chain>=1){ O.pops=(O.pops||0)+1; O.streak=0; } else { O.streak=(O.streak||0)+1; }
+  if(O.chain===1) O.singles++;
+  if(O.chain>=2){
+    const base=SEND_TBL[Math.min(O.chain,SEND_TBL.length-1)];
+    const rawLines=Math.max(1, Math.round(base*O.opp.p.pow));
+    const {rem:lines, cancelled}=cancelPendingOpp(rawLines);
+    if(cancelled>0){
+      flashOffsetTray('ojama-tray-o');
+      O.badges.push({txt:t('offsetWord'), t:900, x:COLS*OC*0.5, y:OC*1.8, col:'#3cd866'});
+    }
+    if(lines>0){
+      G.pend.push({lines, t:G.time+400});
+      Snd.sfx('send', lines);
+      WorldFX.shootGarbage(false, lines);
+      addTalk('opp', tpl(pick(I18N[LANG].oppChain),{name:O.opp.name(),c:O.chain}));
+      fxRand(O.fx,O.f,ROWS-5,ROWS-1,FX_TAUNT,3);
+      if(Math.random()<0.5) bubble(pick(I18N[LANG].enemySend),'enemy');
+    }
+  }
+  if(O.chain>0){
+    let empty=true;
+    outer: for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(O.f[r][c]){ empty=false; break outer; }
+    if(empty){
+      O.score+=1500;
+      const {rem:acLines}=cancelPendingOpp(3);
+      if(acLines>0){ G.pend.push({lines:acLines,t:G.time+400}); WorldFX.shootGarbage(false, acLines); }
+      addTalk('opp', tpl(pick(I18N[LANG].oppAllClear),{name:O.opp.name()}));
+      bubble(pick(I18N[LANG].enemySend),'enemy');
+    }
+  }
+  $('opp2-chain').textContent='';
+  O.phase='spawn';
+  O.timer= Math.max(150, 460-O.opp.diff*55 + Math.random()*300);
+}
+function oppLandGarbage(){
+  const lines=O.gfall.lines;
+  const ok=insertGarbageInto(O.f, lines);
+  O.gfall=null;
+  O.shake=400;
+  O.badges.push({txt:'+'+tpl('ojamaRows',{n:lines}), t:900, x:COLS*OC*0.5, y:OC*1.4, col:'#ff425b'});
+  const top=topRow(O.f);
+  fxRand(O.fx,O.f,Math.max(1,top-4),Math.min(ROWS-1,top+2),FX_SCARE,3);      // 落ちてくるおじゃまに近いぷよは怯える
+  $('opp-wrap').classList.add('hit');
+  clearTimeout(oppHitTimer);
+  oppHitTimer=setTimeout(()=>{ $('opp-wrap').classList.remove('hit'); }, 300);
+  if(!ok){ oppTopOut(); return; }
+  spawnOpp();
+}
+function oppTopOut(){
+  if(O.topped) return;
+  O.topped=true;
+  $('opp2-chain').textContent='💥';
+  $('opp-wrap').classList.add('danger');
+  fxRand(O.fx,O.f,2,12,FX_DIZZY,5);
+  endBattle(true);
+}
+
+/* ---------- main loop ---------- */
+function tickVisuals(obj, dt){
+  if(!obj || dt<=0) return;
+  const k=dt/16;
+  if(obj.squish){
+    for(const key in obj.squish){ obj.squish[key]-=0.075*k; if(obj.squish[key]<=0) delete obj.squish[key]; }
+  }
+  if(obj.sparks && obj.sparks.length){
+    for(const s of obj.sparks){
+      s.t+=dt;
+      if(s.kind!=='ring'){ s.x+=s.vx*k; s.y+=s.vy*k; s.vy+=0.08*k; }
+    }
+    obj.sparks=obj.sparks.filter(s=>s.t<s.max);
+  }
+  if(obj.badges && obj.badges.length){
+    for(const b of obj.badges){ b.t-=dt; b.y-=0.55*k; }
+    obj.badges=obj.badges.filter(b=>b.t>0);
+  }
+  if(obj.fx && obj.fx.length){
+    for(const f of obj.fx) f.t+=dt;
+    obj.fx=obj.fx.filter(f=>f.t<f.max);
+  }
+}
+function stepGame(dt){
+  if(!G||G.paused||G.over) return;
+  G.time+=dt;
+  if(G.shake>0) G.shake=Math.max(0, G.shake-dt);
+  if(G.softT>0) G.softT=Math.max(0, G.softT-dt);
+  if(G.phase==='play'){
+    const speed = G.softT>0 ? 45 : 450;
+    G.fallT+=dt;
+    if(G.fallT>=speed){
+      G.fallT=0;
+      const cells=puyoCells(G.piece).map(([r,c])=>[r+1,c]);
+      if(cellsOk(cells,G.field)){ G.piece.r++; computePreview(); }
+    }
+    if(G.piece){
+      if(grounded()){ G.groundT+=dt; if(G.groundT>=500) lockPiece(); }
+      else G.groundT=0;
+    }
+  }
+  else if(G.phase==='find'){ G.timer-=dt; if(G.timer<=0){ const groups=findGroups(G.field); if(groups.length) beginPop(groups); else endResolveStep(); } }
+  else if(G.phase==='pop'){ G.popT+=dt; if(G.popT>=240){ applyPopAndFall(); } }
+  else if(G.phase==='fallf'){
+    G.fallT2+=dt;
+    if(G.fallT2>=170){
+      if(G.fallMap){ for(const k in G.fallMap) G.squish[k]=0.95; }
+      G.fallMap=null; G.phase='find'; G.timer=45;
+    }
+  }
+  else if(G.phase==='gfall'){ G.gfall.t+=dt; if(G.gfall.t>=430) landGarbage(); }
+  else if(G.phase==='spawn'){ G.timer-=dt; if(G.timer<=0) spawnPiece(); }
+  if(G.over) return;
+  tickOpp(dt);
+  tickVisuals(G, dt);
+  tickVisuals(O, dt);
+  updateStats();
+}
+function loop(now){
+  rafId=requestAnimationFrame(loop);
+  let dt=now-lastT; lastT=now; if(dt>100)dt=100;
+  stepGame(dt);
+  if(G){ render(); if(O) renderOpp(); }
+}
+function updateStats(){
+  $('st-score').textContent=G.score;
+  $('st-buri').textContent=G.buri;
+  $('st-enemy').textContent=O?O.score:0;
+  const pPend = G.pend.reduce((a,b)=>a+b.lines, 0) + (G.gfall? G.gfall.lines : 0);
+  renderOjamaTray($('ojama-tray-p'), pPend);
+  if(O){
+    const oPend = O.pend.reduce((a,b)=>a+b, 0) + (O.gfall? O.gfall.lines : 0);
+    renderOjamaTray($('ojama-tray-o'), oPend);
+    $('enemy-gauge').style.width=Math.min(100, fieldHeight(O.f)/12*100)+'%';
+    $('opp-wrap').classList.toggle('danger', !O.topped && fieldHeight(O.f)>=10);
+  }
+  const s=Math.floor(G.time/1000);
+  $('st-time').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  $('lv-num').textContent=G.lv;
+}
+function endBattle(win){
+  if(G.over) return;
+  G.over=true; $('chainword').style.opacity=0;
+  document.body.classList.remove('danger-bg');
+  if(Snd.setDanger) Snd.setDanger(false);
+  if(Snd.setMode) Snd.setMode('silent');
+  if(win) WorldFX.winConfetti();
+  const prevBest = save.scores.length ? save.scores[0].s : 0;
+  const finalScore = G.score + (win? 3000 : 0);
+  const isNewRec = finalScore > prevBest && finalScore > 0;
+  save.rec[G.opp.id]=save.rec[G.opp.id]||{w:0,l:0};
+  save.rec[G.opp.id][win?'w':'l']++;
+  const name=(save.name||'PLAYER').slice(0,10);
+  const nowTs=Date.now();
+  save.scores.push({n:name, s:finalScore, o:G.opp.e, w:win?1:0, d:nowTs});
+  save.scores.sort((a,b)=>b.s-a.s); save.scores=save.scores.slice(0,50);
+  save.bestChain = Math.max(save.bestChain||0, G.maxChain||0);
+  save.totalPuyos = (save.totalPuyos||0) + (G.buri||0);
+  persist();
+  addTalk(win?'sys':'bad', pick(win?I18N[LANG].winTalk:I18N[LANG].loseTalk));
+  bubble(pick(win?I18N[LANG].winTalk:I18N[LANG].loseTalk));
+  Snd.sfx(win?'win':'lose');
+  $('res-title').textContent = win? t('win'):t('lose');
+  $('res-title').className = win?'win':'lose';
+  const nr=$('res-newrec');
+  if(nr){
+    nr.textContent=t('newRecord');
+    nr.classList.toggle('hidden', !isNewRec);
+  }
+  $('res-sub').textContent = (win? t('winSub'):t('loseSub'))+' · '+t('savedNote');
+  $('res-score').textContent=finalScore;
+  $('res-chain').textContent=G.maxChain+' '+chainLabel(G.maxChain);
+  $('res-buri').textContent=G.buri;
+  const s=Math.floor(G.time/1000); $('res-time').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  const myIdx=save.scores.findIndex(x=>x.d===nowTs && x.n===name && x.s===finalScore);
+  renderRank($('res-rank'), myIdx<10? myIdx:-1);
+  clearTimeout(resultTimer);
+  resultTimer=setTimeout(()=>{ if(G && G.over && !$('sc-battle').classList.contains('hidden')) $('sc-result').classList.remove('hidden'); }, 900);
+}
+
+/* ---------- classic Puyo Puyo rendering ---------- */
+function resize(){
+  DPR=Math.min(2, window.devicePixelRatio||1);
+  setSize(bgCv, bgCtx, window.innerWidth, window.innerHeight);
+  setSize(fxCv, fxCtx, window.innerWidth, window.innerHeight);
+  const short = window.innerHeight<=460;
+  const touchH = (matchMedia('(pointer:coarse)').matches||window.__forceTouch)? 46 : (short? 4 : 22);
+  const availH = window.innerHeight - (short? 110 : 100) - touchH - 8;
+  const availW = window.innerWidth - (window.innerWidth>820? 434 : 244) - 30;
+  CELL=Math.max(12, Math.floor(Math.min(availH/ROWS, availW/(COLS*(1+0.78)), 38)));
+  OC=Math.max(10, Math.floor(CELL*0.78));
+  setSize(cv, ctx, COLS*CELL, ROWS*CELL);
+  setSize(cvo, ctxo, COLS*OC, ROWS*OC);
+  const sc=Math.max(10,Math.floor(CELL*0.62));
+  setSize(cvh, ctxh, 2.5*sc, 2.3*sc);
+  setSize(cvn, ctxn, 7.4*sc, 2.3*sc);
+  if(G){ computePreview(); drawSmall(); if(O) updateStats(); }
+}
+function setSize(c, x, w, h){ c.style.width=w+'px'; c.style.height=h+'px'; c.width=Math.round(w*DPR); c.height=Math.round(h*DPR); x.setTransform(DPR,0,0,DPR,0,0); }
+
+function spawnBoardSparks(arr, cx, cy, col, cs){
+  if(!arr || arr.length>90) return;
+  const px=cx*cs+cs/2, py=cy*cs+cs/2;
+  arr.push({kind:'ring', x:px, y:py, r:cs*0.22, maxR:cs*1.12, col, t:0, max:260});
+  for(let i=0;i<6 && arr.length<105;i++){
+    const a=(Math.PI*2*i)/6 + Math.random()*0.4, spd=(0.065+Math.random()*0.095)*cs;
+    arr.push({kind:i%2?'bubble':'star', x:px, y:py, vx:Math.cos(a)*spd, vy:Math.sin(a)*spd-0.035*cs, r:Math.max(2.2,cs*0.16), col, t:0, max:340+Math.random()*140});
+  }
+}
+function drawBoardSparks(x, arr){
+  if(!arr || !arr.length) return;
+  for(const s of arr){
+    const k=s.t/s.max;
+    x.save();
+    x.globalAlpha=Math.max(0, 1-k);
+    if(s.kind==='ring'){
+      x.strokeStyle='#fff'; x.lineWidth=3*(1-k);
+      x.beginPath(); x.arc(s.x,s.y,s.r+(s.maxR-s.r)*k,0,Math.PI*2); x.stroke();
+      x.strokeStyle=s.col; x.lineWidth=1.5*(1-k);
+      x.beginPath(); x.arc(s.x,s.y,s.r+(s.maxR-s.r)*k*0.75,0,Math.PI*2); x.stroke();
+    } else if(s.kind==='bubble'){
+      const rr=s.r*(1.15-k*0.65);
+      x.fillStyle=shade(s.col, 40); x.strokeStyle='#fff'; x.lineWidth=1.2;
+      x.beginPath(); x.arc(s.x,s.y,Math.max(1,rr),0,Math.PI*2); x.fill(); x.stroke();
+      x.fillStyle='#fff';
+      x.beginPath(); x.arc(s.x-rr*0.3,s.y-rr*0.3,Math.max(0.5,rr*0.3),0,Math.PI*2); x.fill();
+    } else {
+      x.fillStyle='#fff8a6'; x.strokeStyle=s.col; x.lineWidth=1.2;
+      drawStar(x,s.x,s.y,4,s.r*(1.25-k*0.6),s.r*0.48*(1.25-k*0.6));
+      x.fill(); x.stroke();
+    }
+    x.restore();
+  }
+}
+// Draw organic curved concave slime bridge between two connected same-color puyos!
+function drawSlimeBridge(x, x1, y1, x2, y2, r, col, outlinePass){
+  const horiz = Math.abs(y1-y2) < 1;
+  const mx=(x1+x2)/2, my=(y1+y2)/2;
+  const half = r*(outlinePass? 0.84 : 0.72);
+  const pinch = r*(outlinePass? 0.54 : 0.44);
+  x.beginPath();
+  if(horiz){
+    x.moveTo(x1, y1-half);
+    x.quadraticCurveTo(mx, my-pinch, x2, y2-half);
+    x.lineTo(x2, y2+half);
+    x.quadraticCurveTo(mx, my+pinch, x1, y1+half);
+  } else {
+    x.moveTo(x1-half, y1);
+    x.quadraticCurveTo(mx-pinch, my, x2-half, y2);
+    x.lineTo(x2+half, y2);
+    x.quadraticCurveTo(mx+pinch, my, x1+half, y1);
+  }
+  x.closePath();
+  x.fillStyle = outlinePass ? shade(col, -66) : col;
+  x.fill();
+}
+// Two-pass seamless Puyo Puyo board renderer (unified dark border + glossy jelly bodies + expressive eyes!)
+function drawFieldPuyos(x, f, popSet, convSet, fallMap, fallT2, popT, chainNum, cs, squishMap, isDanger){
+  const rBase=cs/2 - 0.7;
+  const now=performance.now();
+  // Pass 1A: Outer dark outlines for connected slime bridges
+  for(let r=1;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const v=f[r][c];
+    if(v<1||v>NCOL||popSet[r+','+c]||(fallMap&&fallMap[r+','+c]!=null)) continue;
+    const cxp=c*cs+cs/2, cyp=r*cs+cs/2, col=PCOL[v];
+    if(c+1<COLS && f[r][c+1]===v && !popSet[r+','+(c+1)] && !(fallMap&&fallMap[r+','+(c+1)]!=null)){
+      drawSlimeBridge(x, cxp, cyp, cxp+cs, cyp, rBase, col, true);
+    }
+    if(r+1<ROWS && f[r+1][c]===v && !popSet[(r+1)+','+c] && !(fallMap&&fallMap[(r+1)+','+c]!=null)){
+      drawSlimeBridge(x, cxp, cyp, cxp, cyp+cs, rBase, col, true);
+    }
+  }
+  // Pass 1B: Outer dark outlines for each static/connected puyo body
+  for(let r=1;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const v=f[r][c];
+    if(v<1||v>NCOL||popSet[r+','+c]||(fallMap&&fallMap[r+','+c]!=null)) continue;
+    const cxp=c*cs+cs/2, cyp=r*cs+cs/2;
+    const sqAmt = squishMap && squishMap[r+','+c];
+    const sq = sqAmt ? Math.sin(sqAmt*Math.PI*2)*sqAmt*0.2 : 0;
+    const idle = Math.sin(now*0.005 + c*1.1 + r*0.8)*0.025;
+    x.save();
+    x.translate(cxp, cyp);
+    x.scale(1+idle+sq, 1-idle*0.8-sq*0.75);
+    x.fillStyle=shade(PCOL[v], -66);
+    x.beginPath(); x.ellipse(0, rBase*0.03, rBase+1.3, rBase*0.95+1.3, 0, 0, Math.PI*2); x.fill();
+    x.restore();
+  }
+  // Pass 1C: Inner smooth jelly fills for connected slime bridges
+  for(let r=1;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const v=f[r][c];
+    if(v<1||v>NCOL||popSet[r+','+c]||(fallMap&&fallMap[r+','+c]!=null)) continue;
+    const cxp=c*cs+cs/2, cyp=r*cs+cs/2, col=PCOL[v];
+    if(c+1<COLS && f[r][c+1]===v && !popSet[r+','+(c+1)] && !(fallMap&&fallMap[r+','+(c+1)]!=null)){
+      drawSlimeBridge(x, cxp, cyp, cxp+cs, cyp, rBase, col, false);
+    }
+    if(r+1<ROWS && f[r+1][c]===v && !popSet[(r+1)+','+c] && !(fallMap&&fallMap[(r+1)+','+c]!=null)){
+      drawSlimeBridge(x, cxp, cyp, cxp, cyp+cs, rBase, col, false);
+    }
+  }
+  // Pass 2: Full glossy puyos (connected bodies skip outer stroke so blobs fuse cleanly!)
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const v=f[r][c]; if(!v) continue;
+    let off=0;
+    const isFalling = !!(fallMap && fallMap[r+','+c]!=null);
+    if(isFalling){ const from=fallMap[r+','+c]; off=-(r-from)*(1-Math.min(1,fallT2/170)); }
+    const panic = isDanger && r<=5 && v<=NCOL;
+    if(popSet[r+','+c]){
+      const k=popT/240;
+      const rad = k<0.42 ? cs/2*(1+Math.sin(k/0.42*Math.PI)*0.28) : cs/2*Math.max(0.12, 1.15-(k-0.42)*1.85);
+      const flash = k<0.45 && (Math.floor(popT/38)%2===0);
+      drawPuyo(x, c, r+off, Math.max(2,rad), v, 1, String(chainNum), cs, 0, {flash, popping:true});
+    } else if(convSet[r+','+c]){
+      const pulse = 1 + Math.sin(popT*0.04)*0.16;
+      drawPuyo(x, c, r+off, cs/2*pulse, v, 1, null, cs, 0, {flash:Math.floor(popT/45)%2===0});
+    } else {
+      const fused = r>=1 && v>=1 && v<=NCOL && !isFalling;
+      drawPuyo(x, c, r+off, cs/2, v, r===0?0.48:1, null, cs, squishMap&&squishMap[r+','+c], {noOutline:fused, panic});
+    }
+  }
+}
+function drawPuyo(x,cx,cy,r,colorId,alpha,faceNum,cs,squishAmt,opts){
+  if(cs==null) cs=CELL;
+  const col=PCOL[colorId]||'#dbeeff';
+  x.save(); x.globalAlpha=alpha==null?1:alpha;
+  const cxp=cx*cs+cs/2, cyp=cy*cs+cs/2;
+  const now=performance.now();
+  const isGhost = alpha!=null && alpha<0.8;
+  const panic = !!(opts && opts.panic);
+  const idle = isGhost? 0 : Math.sin(now*0.005 + cx*1.1 + cy*0.8)*0.028;
+  const sq = squishAmt ? Math.sin(squishAmt*Math.PI*2)*squishAmt*0.2 : 0;
+  const sx = 1 + idle + sq, sy = 1 - idle*0.85 - sq*0.78;
+  const jx = panic ? Math.sin(now*0.045 + cx*3 + cy)*1.1 : 0;
+  x.translate(cxp+jx, cyp);
+  x.scale(sx, sy);
+
+  if(colorId===5){
+    // Classic translucent icy-crystal Ojama Puyo!
+    const rad=Math.max(1.5, r-1.0);
+    const g=x.createRadialGradient(-rad*0.32,-rad*0.38,rad*0.1,0,0,rad);
+    g.addColorStop(0,'rgba(255,255,255,.97)');
+    g.addColorStop(0.5,'rgba(218,236,255,.86)');
+    g.addColorStop(0.85,'rgba(148,184,230,.88)');
+    g.addColorStop(1,'rgba(104,132,188,.94)');
+    x.fillStyle=g;
+    x.beginPath(); x.arc(0,0,rad,0,Math.PI*2); x.fill();
+    x.strokeStyle='#3d4e7d'; x.lineWidth=1.7; x.stroke();
+    // Inner glass rim & specular shine
+    x.strokeStyle='rgba(255,255,255,.72)'; x.lineWidth=1.1;
+    x.beginPath(); x.arc(0,0,rad*0.82,Math.PI*0.18,Math.PI*0.78); x.stroke();
+    x.fillStyle='rgba(255,255,255,.9)';
+    x.beginPath(); x.ellipse(-rad*0.35,-rad*0.38,rad*0.28,rad*0.14,-0.55,0,Math.PI*2); x.fill();
+    // Classic cute dazed Ojama eyes
+    x.fillStyle='#fff'; x.strokeStyle='#36446b'; x.lineWidth=1.1;
+    x.beginPath(); x.ellipse(-rad*0.26,-rad*0.02,rad*0.18,rad*0.2,0,0,Math.PI*2); x.fill(); x.stroke();
+    x.beginPath(); x.ellipse(rad*0.26,-rad*0.02,rad*0.18,rad*0.2,0,0,Math.PI*2); x.fill(); x.stroke();
+    x.fillStyle='#1b2242';
+    x.beginPath(); x.arc(-rad*0.25,0,rad*0.075,0,Math.PI*2); x.arc(rad*0.25,0,rad*0.075,0,Math.PI*2); x.fill();
+    x.strokeStyle='#36446b'; x.lineWidth=1.3; x.lineCap='round';
+    x.beginPath(); x.moveTo(-rad*0.16,rad*0.34); x.quadraticCurveTo(0,rad*0.26,rad*0.16,rad*0.34); x.stroke();
+    if(opts && opts.flash){
+      x.fillStyle='rgba(255,244,150,.62)';
+      x.beginPath(); x.arc(0,0,rad,0,Math.PI*2); x.fill();
+    }
+  } else {
+    const rad=Math.max(1.5, r-0.7);
+    const g=x.createRadialGradient(-rad*0.34,-rad*0.44,rad*0.12,0,rad*0.06,rad*1.05);
+    g.addColorStop(0,shade(col,82));
+    g.addColorStop(0.32,col);
+    g.addColorStop(0.84,shade(col,-28));
+    g.addColorStop(1,shade(col,-54));
+    x.fillStyle=g;
+    x.beginPath(); x.ellipse(0,rad*0.03,rad,rad*0.95,0,0,Math.PI*2); x.fill();
+    if(!(opts && opts.noOutline)){
+      x.strokeStyle=shade(col,-66); x.lineWidth=1.6; x.stroke();
+    }
+    // Classic bright jelly gloss highlights
+    x.fillStyle='rgba(255,255,255,.84)';
+    x.beginPath(); x.ellipse(-rad*0.34,-rad*0.43,rad*0.31,rad*0.16,-0.52,0,Math.PI*2); x.fill();
+    x.fillStyle='rgba(255,255,255,.52)';
+    x.beginPath(); x.arc(-rad*0.08,-rad*0.58,rad*0.085,0,Math.PI*2); x.fill();
+    // Subtle bottom inner bounce light
+    x.fillStyle='rgba(255,255,255,.16)';
+    x.beginPath(); x.ellipse(0,rad*0.64,rad*0.46,rad*0.14,0,0,Math.PI*2); x.fill();
+
+    // Flash white during pop blink (classic Puyo pop!)
+    if(opts && opts.flash){
+      x.fillStyle='rgba(255,255,255,.68)';
+      x.beginPath(); x.ellipse(0,rad*0.03,rad,rad*0.95,0,0,Math.PI*2); x.fill();
+    }
+
+    // Classic Big Glossy Puyo Puyo Eyes!
+    if(faceNum!=null || (opts && opts.popping)){
+      // Shocked/ecstatic popping eyes (> <)
+      x.strokeStyle='#181342'; x.lineWidth=Math.max(1.8, rad*0.15); x.lineCap='round';
+      x.beginPath();
+      x.moveTo(-rad*0.46,-rad*0.04); x.lineTo(-rad*0.18,-rad*0.17); x.lineTo(-rad*0.46,-rad*0.28);
+      x.moveTo(rad*0.46,-rad*0.04); x.lineTo(rad*0.18,-rad*0.17); x.lineTo(rad*0.46,-rad*0.28);
+      x.stroke();
+    } else {
+      const blinkCycle = ((now*0.001 + (cx*1.7 + cy*2.3)) % 4.6);
+      const blinking = !isGhost && !panic && blinkCycle > 4.46;
+      if(blinking){
+        x.strokeStyle='#181342'; x.lineWidth=Math.max(1.6, rad*0.12); x.lineCap='round';
+        x.beginPath();
+        x.moveTo(-rad*0.44,rad*0.02); x.quadraticCurveTo(-rad*0.26,-rad*0.1,-rad*0.1,rad*0.02);
+        x.moveTo(rad*0.1,rad*0.02); x.quadraticCurveTo(rad*0.26,-rad*0.1,rad*0.44,rad*0.02);
+        x.stroke();
+      } else {
+        // Per-color iconic Puyo eye geometry (big expressive glossy eyes!)
+        const ew = colorId===2? rad*0.24 : rad*0.26;
+        const eh = colorId===3? rad*0.33 : (colorId===4? rad*0.28 : rad*0.31);
+        const ex = colorId===3? rad*0.25 : rad*0.28;
+        const ey = rad*0.02;
+        const tilt = colorId===3? 0.14 : (colorId===4? -0.14 : 0);
+        x.fillStyle='#fff'; x.strokeStyle='#181342'; x.lineWidth=1.35;
+        x.beginPath(); x.ellipse(-ex, ey, ew, eh, tilt, 0, Math.PI*2); x.fill(); x.stroke();
+        x.beginPath(); x.ellipse(ex, ey, ew, eh, -tilt, 0, Math.PI*2); x.fill(); x.stroke();
+        // Pupils
+        const pr = panic ? rad*0.08 : rad*0.135;
+        const pyOff = colorId===4 ? rad*0.05 : rad*0.02;
+        x.fillStyle='#181342';
+        x.beginPath();
+        x.ellipse(-ex+rad*0.04, ey+pyOff, pr, pr*1.12, 0, 0, Math.PI*2);
+        x.ellipse(ex-rad*0.04, ey+pyOff, pr, pr*1.12, 0, 0, Math.PI*2);
+        x.fill();
+        // Sparkling catchlights
+        x.fillStyle='#fff';
+        x.beginPath();
+        x.arc(-ex-rad*0.02, ey-rad*0.07, rad*0.058, 0, Math.PI*2);
+        x.arc(ex-rad*0.1, ey-rad*0.07, rad*0.058, 0, Math.PI*2);
+        x.fill();
+        // Subtle rosy cheeks
+        x.fillStyle='rgba(255,105,155,.35)';
+        x.beginPath();
+        x.ellipse(-rad*0.52, rad*0.28, rad*0.13, rad*0.075, 0, 0, Math.PI*2);
+        x.ellipse(rad*0.52, rad*0.28, rad*0.13, rad*0.075, 0, 0, Math.PI*2);
+        x.fill();
+        // Panic sweat drop when stack is near the top!
+        if(panic){
+          x.fillStyle='#72dcff'; x.strokeStyle='#181342'; x.lineWidth=0.9;
+          x.beginPath();
+          x.moveTo(rad*0.56,-rad*0.48);
+          x.quadraticCurveTo(rad*0.76,-rad*0.18,rad*0.56,-rad*0.1);
+          x.quadraticCurveTo(rad*0.36,-rad*0.18,rad*0.56,-rad*0.48);
+          x.fill(); x.stroke();
+        }
+      }
+    }
+  }
+  if(faceNum!=null){
+    const bw=Math.max(11,cs*0.62);
+    x.fillStyle='rgba(24,19,66,.9)'; x.strokeStyle='#ffdc3d'; x.lineWidth=1.8;
+    roundRect(x,-bw/2,-cs*0.3,bw,cs*0.6,bw*0.36); x.fill(); x.stroke();
+    x.fillStyle='#ffee66'; x.font='900 '+Math.floor(cs*0.45)+'px sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+    x.fillText(faceNum,0,0.5);
+  }
+  x.restore();
+}
+function shade(hex,amt){ const n=parseInt(hex.slice(1),16); let r=(n>>16)+amt,g=(n>>8&255)+amt,b=(n&255)+amt;
+  r=Math.max(0,Math.min(255,r));g=Math.max(0,Math.min(255,g));b=Math.max(0,Math.min(255,b)); return '#'+(r<<16|g<<8|b).toString(16).padStart(6,'0'); }
+function roundRect(x,px,py,w,h,r){ x.beginPath(); x.moveTo(px+r,py); x.arcTo(px+w,py,px+w,py+h,r); x.arcTo(px+w,py+h,px,py+h,r); x.arcTo(px,py+h,px,py,r); x.arcTo(px,py,px+w,py,r); x.closePath(); }
+
+/* ---------- field puyo emoji reactions ---------- */
+const FX_BOO=['😾','💢','🙄','👎','😿','😑'];
+const FX_PRAISE=['🤩','✨','👏','💖','😆'];
+const FX_CHEER=['🎉','🥳','🎊','🏆','🔥'];
+const FX_SCARE=['😱','😨','💦','😰'];
+const FX_DIZZY=['😵','💫','🌀'];
+const FX_TAUNT=['😈','💪','👊','😏'];
+function addFx(a,r,c,e){
+  if(r<0||r>=ROWS||c<0||c>=COLS) return;
+  if(a.length>36) a.shift();
+  a.push({r,c,e,t:0,max:950+Math.random()*350});
+}
+function fxRand(a,f,r0,r1,pool,n){
+  const cells=[];
+  for(let r=r0;r<=r1&&r<ROWS;r++)for(let c=0;c<COLS;c++) if(f[r][c]) cells.push([r,c]);
+  for(let i=0;i<n&&cells.length;i++){ const [r,c]=cells[Math.floor(Math.random()*cells.length)]; addFx(a,r,c,pick(pool)); }
+}
+function drawFx(x,a,cell){
+  if(!a || !a.length) return;
+  for(const f of a){
+    const k=f.t/f.max;
+    const alpha=(k<0.12? Math.max(0,k)/0.12 : k>0.74? (1-k)/0.26 : 1);
+    const popSc = k<0.15 ? (0.5 + (Math.max(0,k)/0.15)*0.65) : (k<0.28 ? 1.15 - ((k-0.15)/0.13)*0.15 : 1);
+    const cx=f.c*cell+cell/2, cy=f.r*cell-Math.max(0,k)*cell*0.65;
+    const w=Math.max(16,cell*0.98), h=Math.max(14,cell*0.78);
+    x.save(); x.globalAlpha=0.96*Math.max(0,Math.min(1,alpha));
+    x.translate(cx, cy-h/2); x.scale(popSc, popSc);
+    x.fillStyle='#fffef0';
+    roundRect(x,-w/2,-h/2,w,h,Math.max(5,cell*0.24)); x.fill();
+    x.strokeStyle='#181342'; x.lineWidth=1.8; x.stroke();
+    x.beginPath(); x.moveTo(-cell*0.11,h/2-1); x.lineTo(cell*0.11,h/2-1); x.lineTo(0,h/2+cell*0.2); x.closePath();
+    x.fillStyle='#fffef0'; x.fill(); x.stroke();
+    x.font=Math.max(10,Math.floor(cell*0.62))+'px sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+    x.fillText(f.e,0,1);
+    x.restore();
+  }
+}
+
+function drawBoardBg(x, cs, isDanger){
+  const g=x.createLinearGradient(0,0,0,ROWS*cs);
+  if(isDanger){ g.addColorStop(0,'#3b1236'); g.addColorStop(1,'#180a2e'); }
+  else { g.addColorStop(0,'#241d6a'); g.addColorStop(1,'#110d3c'); }
+  x.fillStyle=g; x.fillRect(0,0,COLS*cs,ROWS*cs);
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    x.fillStyle = r===0? 'rgba(255,66,91,.18)' : (r+c)%2? 'rgba(255,255,255,.028)':'rgba(255,255,255,.065)';
+    x.fillRect(c*cs,r*cs,cs,cs);
+  }
+  // Hidden top-row separator line
+  x.strokeStyle='rgba(255,220,61,.35)'; x.lineWidth=1.5; x.setLineDash([4,4]);
+  x.beginPath(); x.moveTo(0,cs); x.lineTo(COLS*cs,cs); x.stroke();
+  x.setLineDash([]);
+  // Classic Puyo Puyo Red X (ばってん) death markers at spawn columns (row 1, col 4 & 5)
+  x.save();
+  const pulse = isDanger ? (0.55 + 0.35*Math.sin(performance.now()*0.016)) : (0.34 + 0.12*Math.sin(performance.now()*0.006));
+  x.globalAlpha=pulse;
+  x.strokeStyle='#ff425b'; x.lineWidth=Math.max(2.2,cs*0.11); x.lineCap='round';
+  for(const colIdx of [4,5]){
+    const xc=colIdx*cs+cs/2, yc=1*cs+cs/2, d=cs*0.24;
+    x.beginPath(); x.moveTo(xc-d,yc-d); x.lineTo(xc+d,yc+d); x.moveTo(xc+d,yc-d); x.lineTo(xc-d,yc+d); x.stroke();
+  }
+  x.restore();
+}
+
+function render(){
+  const x=ctx; x.clearRect(0,0,COLS*CELL,ROWS*CELL);
+  x.save();
+  if(G.shake>0){ x.translate((Math.random()-.5)*5,(Math.random()-.5)*5); }
+  const isDanger = topRow(G.field)<=3;
+  drawBoardBg(x, CELL, isDanger);
+  const popSet={}; for(const [r,c] of G.popping) popSet[r+','+c]=1;
+  const convSet={}; for(const [r,c] of (G.convert||[])) convSet[r+','+c]=1;
+  drawFieldPuyos(x, G.field, popSet, convSet, G.phase==='fallf'?G.fallMap:null, G.fallT2, G.popT, G.chain, CELL, G.squish, isDanger);
+  // ojama raining down from the sky (column-by-column onto each stack)
+  if(G.phase==='gfall' && G.gfall){
+    const g=G.gfall;
+    const k=Math.min(1, g.t/430);
+    const ease=k*k;
+    for(let c=0;c<COLS;c++){
+      const rb=-g.lines + g.tops[c]*ease;
+      for(let i=0;i<g.lines;i++){
+        drawPuyo(x,c,rb+i,CELL/2,5,1,null,CELL);
+      }
+    }
+  }
+  // Chigiri-accurate ghost drop guide (always shown during play!)
+  if(G.ghost && G.piece && G.phase==='play'){
+    for(let i=0;i<G.ghost.length;i++){
+      const [r,c]=G.ghost[i];
+      if(!G.field[r][c]){
+        drawPuyo(x, c, r, CELL/2, G.piece.cols[i], 0.34, null, CELL);
+        // Classic bright target ring on landing spot
+        x.save();
+        x.strokeStyle=PCOL[G.piece.cols[i]]; x.globalAlpha=0.72; x.lineWidth=1.8;
+        x.beginPath(); x.arc(c*CELL+CELL/2, r*CELL+CELL/2, CELL*0.44, 0, Math.PI*2); x.stroke();
+        x.restore();
+      }
+    }
+  }
+  // Chain preview numbers
+  if(G.preview && G.phase==='play'){
+    const {steps}=G.preview;
+    const numMap={};
+    steps.slice(0,4).forEach((step,i)=>{ for(const grp of step) for(const [r,c] of grp) numMap[r+','+c]=i+1; });
+    for(const key in numMap){
+      const [r,c]=key.split(',').map(Number);
+      drawPuyoNumHint(x,c,r,numMap[key]);
+    }
+  }
+  // Active falling piece (with smooth slime bridge when both puyos match!)
+  if(G.piece && G.phase==='play'){
+    const r=CELL/2-0.5;
+    const pCells=puyoCells(G.piece);
+    if(G.piece.cols[0]===G.piece.cols[1]){
+      const [[r0,c0],[r1,c1]]=pCells;
+      const col=PCOL[G.piece.cols[0]];
+      drawSlimeBridge(x, c0*CELL+CELL/2, r0*CELL+CELL/2, c1*CELL+CELL/2, r1*CELL+CELL/2, r, col, true);
+      drawSlimeBridge(x, c0*CELL+CELL/2, r0*CELL+CELL/2, c1*CELL+CELL/2, r1*CELL+CELL/2, r, col, false);
+    }
+    for(const [rr,cc] of pCells){
+      const colIdx=(rr===G.piece.r&&cc===G.piece.c)?0:1;
+      drawPuyo(x,cc,rr,r,G.piece.cols[colIdx],1,null,CELL);
+    }
+    // Classic subtle pivot indicator dot on axis puyo
+    x.save();
+    x.fillStyle='rgba(255,255,255,.78)';
+    x.beginPath(); x.arc(G.piece.c*CELL+CELL/2, G.piece.r*CELL+CELL*0.14, Math.max(1.8,CELL*0.075), 0, Math.PI*2); x.fill();
+    x.restore();
+  }
+  drawBoardSparks(x, G.sparks);
+  for(const b of G.badges){
+    x.save();
+    x.globalAlpha=Math.min(1,b.t/300);
+    x.font='900 '+Math.floor(CELL*0.86)+'px "Hiragino Maru Gothic ProN","Segoe UI",sans-serif'; x.textAlign='center';
+    x.strokeStyle='#181342'; x.lineWidth=4.5; x.strokeText(b.txt, b.x, b.y);
+    x.fillStyle=b.col||'#ff425b'; x.fillText(b.txt, b.x, b.y);
+    x.restore();
+  }
+  drawFx(x,G.fx,CELL);
+  x.restore();
+}
+function drawPuyoNumHint(x,c,r,num){
+  const pal=['','#ff922b','#ff425b','#c77dff','#20c997'];
+  x.save();
+  const s=CELL*0.64, cx=c*CELL+CELL/2, cy=r*CELL+CELL/2;
+  x.fillStyle=pal[num]||'#ff922b'; x.strokeStyle='#fff'; x.lineWidth=1.8;
+  roundRect(x,cx-s/2,cy-s/2,s,s,s*0.34); x.fill(); x.stroke();
+  x.fillStyle='#fff'; x.font='900 '+Math.floor(CELL*0.48)+'px sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+  x.fillText(num,cx,cy+1);
+  x.restore();
+}
+function renderOpp(){
+  const x=ctxo; x.clearRect(0,0,COLS*OC,ROWS*OC);
+  x.save();
+  if(O.shake>0){ x.translate((Math.random()-.5)*5,(Math.random()-.5)*5); }
+  const isDanger = !O.topped && fieldHeight(O.f)>=10;
+  drawBoardBg(x, OC, isDanger);
+  const popSet={}; for(const [r,c] of O.popping) popSet[r+','+c]=1;
+  const convSet={}; for(const [r,c] of (O.convert||[])) convSet[r+','+c]=1;
+  drawFieldPuyos(x, O.f, popSet, convSet, O.phase==='fallf'?O.fallMap:null, O.fallT2, O.popT, O.chain, OC, O.squish, isDanger);
+  if(O.phase==='gfall' && O.gfall){
+    const g=O.gfall;
+    const k=Math.min(1, O.gfallT/380);
+    const ease=k*k;
+    for(let c=0;c<COLS;c++){
+      const rb=-g.lines + g.tops[c]*ease;
+      for(let i=0;i<g.lines;i++){
+        drawPuyo(x,c,rb+i,OC/2,5,1,null,OC);
+      }
+    }
+  }
+  if(O.piece && O.phase==='drop'){
+    for(const [rr,cc] of puyoCells(O.piece)){
+      const colIdx=(rr===O.piece.r&&cc===O.piece.c)?0:1;
+      drawPuyo(x,cc,rr,OC/2-0.5,O.piece.cols[colIdx],1,null,OC);
+    }
+  }
+  drawBoardSparks(x, O.sparks);
+  for(const b of O.badges){
+    x.save();
+    x.globalAlpha=Math.min(1,b.t/300);
+    x.font='900 '+Math.floor(OC*0.86)+'px "Hiragino Maru Gothic ProN","Segoe UI",sans-serif'; x.textAlign='center';
+    x.strokeStyle='#181342'; x.lineWidth=3.5; x.strokeText(b.txt, b.x, b.y);
+    x.fillStyle=b.col||'#ff425b'; x.fillText(b.txt, b.x, b.y);
+    x.restore();
+  }
+  drawFx(x,O.fx,OC);
+  x.restore();
+}
+function drawSmall(){
+  // hold (centered cleanly, never clipped!)
+  const hw=cvh.width/DPR, hh=cvh.height/DPR, sc=hw/2.5;
+  ctxh.clearRect(0,0,hw,hh);
+  if(G.hold){
+    drawPuyoMini(ctxh, sc, 0.78, 1.15, G.hold.cols[0]);
+    drawPuyoMini(ctxh, sc, 1.72, 1.15, G.hold.cols[1]);
+  }
+  // next
+  const nw=cvn.width/DPR, nh=cvn.height/DPR, sn=nw/7.4;
+  ctxn.clearRect(0,0,nw,nh);
+  G.next.slice(0,3).forEach((p,i)=>{
+    const scale = i===0? 1 : 0.88;
+    drawPuyoMini(ctxn, sn, 0.75+i*2.32, 1.15, p.cols[0], scale);
+    drawPuyoMini(ctxn, sn, 1.63+i*2.32, 1.15, p.cols[1], scale);
+  });
+}
+function drawPuyoMini(x,sc,ux,uy,colorId,scale){
+  const px=ux*sc, py=uy*sc, r=sc*0.48*(scale||1);
+  const col=PCOL[colorId];
+  const g=x.createRadialGradient(px-r*0.34,py-r*0.44,r*0.12,px,py,r);
+  g.addColorStop(0,shade(col,76)); g.addColorStop(0.36,col); g.addColorStop(1,shade(col,-48));
+  x.fillStyle=g; x.beginPath(); x.ellipse(px,py,r,r*0.94,0,0,Math.PI*2); x.fill();
+  x.strokeStyle=shade(col,-64); x.lineWidth=1.3; x.stroke();
+  x.fillStyle='rgba(255,255,255,.8)'; x.beginPath(); x.ellipse(px-r*0.33,py-r*0.42,r*0.3,r*0.15,-0.55,0,Math.PI*2); x.fill();
+  x.fillStyle='#fff'; x.strokeStyle='#181342'; x.lineWidth=1;
+  x.beginPath(); x.ellipse(px-r*0.26,py+r*0.02,r*0.23,r*0.28,0,0,Math.PI*2); x.fill(); x.stroke();
+  x.beginPath(); x.ellipse(px+r*0.26,py+r*0.02,r*0.23,r*0.28,0,0,Math.PI*2); x.fill(); x.stroke();
+  x.fillStyle='#181342';
+  x.beginPath(); x.arc(px-r*0.22,py+r*0.04,r*0.11,0,Math.PI*2); x.arc(px+r*0.22,py+r*0.04,r*0.11,0,Math.PI*2); x.fill();
+}
+
+/* ---------- input ---------- */
+function input(act){
+  if(!G||G.over||G.paused) return;
+  if(!G.piece) return;
+  switch(act){
+    case 'left': tryMove(0,-1); break;
+    case 'right': tryMove(0,1); break;
+    case 'down':
+      G.softT=160;
+      if(!tryMove(1,0) && grounded()){ G.groundT+=160; if(G.groundT>=500) lockPiece(); }
+      break;
+    case 'cw': tryRotate(1); break;
+    case 'ccw': tryRotate(-1); break;
+    case 'hold': doHold(); break;
+    case 'drop': hardDrop(); break;
+  }
+}
+const KEYS={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',x:'cw',X:'cw',ArrowUp:'cw',z:'ccw',Z:'ccw',c:'hold',C:'hold',' ':'drop',Escape:'pause',p:'pause',P:'pause'};
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT') return;
+  const a=KEYS[e.key]; if(!a) return;
+  if(e.repeat && ['cw','ccw','hold','drop','pause'].includes(a)) return;
+  e.preventDefault();
+  Snd.ensure();
+  if(a==='pause'){ togglePause(); return; }
+  if($('sc-battle').classList.contains('hidden')) return;
+  input(a);
+});
+document.querySelectorAll('#touch button').forEach(b=>{
+  const act=b.dataset.act; let rep=null;
+  const go=e=>{ e.preventDefault(); Snd.ensure(); input(act);
+    if(act==='left'||act==='right'||act==='down'){ rep=setInterval(()=>input(act),130); } };
+  const stop=()=>{ if(rep){clearInterval(rep);rep=null;} };
+  b.addEventListener('pointerdown',go); b.addEventListener('pointerup',stop);
+  b.addEventListener('pointerleave',stop); b.addEventListener('pointercancel',stop);
+});
+// canvas gestures (tracks active pointer so mouse hover never moves puyos!)
+(function(){
+  let activeId=null, sx=0, sy=0, lt=0, moved=false, axis='';
+  cv.addEventListener('pointerdown',e=>{
+    Snd.ensure();
+    activeId=e.pointerId;
+    sx=e.clientX; sy=e.clientY; lt=Date.now(); moved=false; axis='';
+    try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(e.pointerId!==activeId) return;
+    const dx=e.clientX-sx, dy=e.clientY-sy;
+    if(!axis){
+      if(Math.abs(dx)>Math.abs(dy) && Math.abs(dx)>22) axis='h';
+      else if(Math.abs(dy)>Math.abs(dx) && dy>22) axis='v';
+    }
+    if(axis==='h' && Math.abs(dx)>CELL*0.6){ input(dx>0?'right':'left'); sx=e.clientX; moved=true; }
+    else if(axis==='v' && dy>CELL*0.7){ input('down'); sy=e.clientY; moved=true; }
+  });
+  const endPtr=e=>{
+    if(e.pointerId!==activeId) return;
+    const dx=e.clientX-sx, dy=e.clientY-sy;
+    activeId=null;
+    if(e.type==='pointercancel') return;
+    if(!moved && Date.now()-lt<300 && Math.abs(dx)<14 && Math.abs(dy)<14){ input('cw'); return; }
+    if(!moved && Math.abs(dy)>42 && dy<0){ input('drop'); }
+  };
+  cv.addEventListener('pointerup',endPtr);
+  cv.addEventListener('pointercancel',endPtr);
+})();
+
+/* ---------- gamepad / joystick ---------- */
+const PAD={
+  btn:{0:'cw',1:'ccw',2:'hold',3:'drop'},   // A / B / X / Y (standard gamepad layout)
+  axis:.5, first:220, next:105,
+  prev:{}, moveAt:{}, menuKey:'', menuIdx:0, selEl:null,
+  pads(){ return navigator.getGamepads? Array.from(navigator.getGamepads()).filter(p=>p&&p.connected) : []; },
+  down(i,p){ const b=p.buttons&&p.buttons[i]; return !!b && (b.pressed || b.value>.5); },
+  badge(){
+    const b=$('pad-badge'), p=this.pads()[0];
+    b.classList.toggle('hidden',!p);
+    if(p) b.title=String(p.id||'Gamepad').slice(0,60)+' · '+(LANG==='ja'?'接続中':(LANG==='zh'?'已连接':'Connected'));
+  },
+  init(){
+    window.addEventListener('gamepadconnected',()=>{ Snd.ensure(); this.badge(); });
+    window.addEventListener('gamepaddisconnected',()=>{ this.badge(); if(!this.pads().length) this.sel(null); });
+    this.badge();
+    requestAnimationFrame(()=>this.loop());
+  },
+  menu(){
+    if(!$('sc-pause').classList.contains('hidden')) return {key:'pause', items:Array.from($('sc-pause').querySelectorAll('button'))};
+    if(!$('sc-result').classList.contains('hidden')) return {key:'result', items:Array.from($('sc-result').querySelectorAll('button'))};
+    if(!$('sc-battle').classList.contains('hidden')) return null;
+    if(!$('sc-title').classList.contains('hidden')) return {key:'title', items:Array.from($('sc-title').querySelectorAll('button'))};
+    if(!$('sc-select').classList.contains('hidden')) return {key:'select', items:Array.from($('opp-grid').querySelectorAll('.oppcard')).concat(Array.from($('sc-select').querySelectorAll('button')))};
+    return null;
+  },
+  sel(menuObj){
+    const items = menuObj && menuObj.items && menuObj.items.length ? menuObj.items : null;
+    if(this.selEl && (!items || items.indexOf(this.selEl)<0)){ this.selEl.classList.remove('padsel'); this.selEl=null; }
+    if(!items) return;
+    const key = menuObj.key+':'+items.length;
+    if(key!==this.menuKey){ this.menuKey=key; this.menuIdx=0; }
+    this.menuIdx=((this.menuIdx%items.length)+items.length)%items.length;
+    const el=items[this.menuIdx];
+    if(this.selEl!==el){
+      if(this.selEl) this.selEl.classList.remove('padsel');
+      el.classList.add('padsel'); this.selEl=el;
+      el.scrollIntoView({block:'nearest'});
+    }
+  },
+  confirm(menuObj){
+    const items = menuObj && menuObj.items;
+    if(!items || !items.length) return;
+    Snd.ensure(); Snd.sfx('click');
+    const el=items[this.menuIdx]; if(el) el.click();
+    this.menuIdx=0; this.menuKey='';
+  },
+  back(){
+    if(!$('sc-select').classList.contains('hidden')) $('btn-back-title').click();
+    else if(!$('sc-result').classList.contains('hidden')) $('btn-title').click();
+    else if(!$('sc-pause').classList.contains('hidden')) $('btn-resume').click();
+  },
+  act(a){
+    if($('sc-battle').classList.contains('hidden')) return;
+    Snd.ensure(); input(a);
+  },
+  loop(){
+    requestAnimationFrame(()=>this.loop());
+    const pad=this.pads()[0];
+    if(!pad){
+      for(const k in this.prev) delete this.prev[k];
+      for(const k in this.moveAt) delete this.moveAt[k];
+      if(this.selEl) this.sel(null);
+      return;
+    }
+    const now=performance.now(), menuObj=this.menu();
+    const ax0=(pad.axes&&pad.axes[0])||0, ax1=(pad.axes&&pad.axes[1])||0;
+    const dirs={
+      left: this.down(14,pad) || ax0 < -this.axis,
+      right:this.down(15,pad) || ax0 >  this.axis,
+      down: this.down(13,pad) || ax1 >  this.axis,
+      up:   this.down(12,pad) || ax1 < -this.axis
+    };
+    for(const d of ['left','right','down','up']){
+      const p=dirs[d];
+      if(p && !this.prev[d]){
+        if(menuObj){ if(d==='left'||d==='up') this.menuIdx--; else this.menuIdx++; Snd.sfx('click'); }
+        else if(d==='up') this.act('cw');
+        else { this.act(d); this.moveAt[d]=now+this.first; }
+      }else if(p && !menuObj && this.moveAt[d] && now>=this.moveAt[d]){
+        this.act(d); this.moveAt[d]=now+this.next;
+      }
+      if(!p) delete this.moveAt[d];
+      this.prev[d]=p;
+    }
+    for(const i of [0,1,2,3]){
+      const p=this.down(i,pad);
+      if(p && !this.prev[i]){
+        if(menuObj){ if(i===0) this.confirm(menuObj); else if(i===1) this.back(); }
+        else this.act(this.btn[i]);
+      }
+      this.prev[i]=p;
+    }
+    const st=this.down(9,pad);
+    if(st && !this.prev[9]){
+      Snd.ensure();
+      if(menuObj) this.confirm(menuObj);
+      else if(!$('sc-battle').classList.contains('hidden')) togglePause();
+    }
+    this.prev[9]=st;
+    const sel=this.down(8,pad);
+    if(sel && !this.prev[8] && $('sc-battle').classList.contains('hidden')) this.back();
+    this.prev[8]=sel;
+    this.sel(menuObj);
+  }
+};
+PAD.init();
+
+/* ---------- pause / buttons ---------- */
+function togglePause(){
+  if(!G||G.over) return;
+  G.paused=!G.paused;
+  $('sc-pause').classList.toggle('hidden',!G.paused);
+}
+function savePlayerName(){
+  const v=$('name-input').value.trim();
+  save.name = v || save.name || 'PLAYER';
+  persist();
+}
+$('btn-pause').addEventListener('click',()=>{Snd.ensure();togglePause();});
+$('btn-resume').addEventListener('click',()=>{ togglePause(); });
+$('btn-quit').addEventListener('click',()=>{ if(G)G.over=true; if(G)G.paused=false; $('sc-pause').classList.add('hidden'); renderRank($('rank-list')); $('plays-info').textContent=t('plays')+': '+save.plays; showScreen('sc-title'); });
+$('btn-start').addEventListener('click',()=>{ Snd.ensure(); Snd.sfx('click'); savePlayerName(); renderOppGrid(); showScreen('sc-select'); });
+$('btn-back-title').addEventListener('click',()=>{ Snd.sfx('click'); renderRank($('rank-list')); $('plays-info').textContent=t('plays')+': '+save.plays; showScreen('sc-title'); });
+$('btn-title').addEventListener('click',()=>{ Snd.sfx('click'); renderRank($('rank-list')); $('plays-info').textContent=t('plays')+': '+save.plays; showScreen('sc-title'); });
+$('btn-again').addEventListener('click',()=>{ Snd.sfx('click'); startBattle(G.opp); });
+$('btn-nextopp').addEventListener('click',()=>{ Snd.sfx('click'); const i=OPPS.indexOf(G.opp); startBattle(OPPS[(i+1)%OPPS.length]); });
+function quickBattle(){ Snd.ensure(); Snd.sfx('click'); savePlayerName(); startBattle(OPPS[Math.floor(Math.random()*OPPS.length)]); }
+$('btn-quick').addEventListener('click',quickBattle);
+$('btn-quick2').addEventListener('click',quickBattle);
+$('btn-sound').addEventListener('click',()=>{ Snd.ensure(); Snd.setOn(!Snd.on); });
+$('btn-bgm').addEventListener('click',()=>{ Snd.ensure(); if(!Snd.on) Snd.setOn(true); Snd.setBgm(!Snd.bgm); Snd.sfx('click'); });
+document.querySelectorAll('.langbtn').forEach(b=>b.addEventListener('click',()=>{ Snd.ensure(); Snd.sfx('click'); LANG=b.dataset.lang; save.lang=LANG; persist(); applyLang(); }));
+document.addEventListener('pointerdown',()=>Snd.ensure(),{once:true});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    if(G&&!G.over&&!G.paused) togglePause();
+    if(Snd.ctx && Snd.ctx.state==='running') Snd.ctx.suspend();
+  } else {
+    if(Snd.ctx && Snd.on && Snd.ctx.state==='suspended') Snd.ctx.resume();
+  }
+});
+window.addEventListener('resize',()=>{ resize(); });
+
+/* ================= boot ================= */
+if(new URLSearchParams(location.search).get('touch')==='1'){ document.body.classList.add('touchui'); window.__forceTouch=true; }
+$('name-input').value=save.name||'';
+Snd.syncBtns();
+resize();
+WorldFX.init();
+applyLang();
+showScreen('sc-title');
+
+/* ================= screenshot mode (?shot=title|select|battle&lang=..&opp=n) ================= */
+if(new URLSearchParams(location.search).get('shot')){
+  window.onerror=(m,s,l,c)=>{ console.log('SHOTERR '+m+' @'+l+':'+c); };
+  const q=new URLSearchParams(location.search);
+  const lang=q.get('lang'); if(lang && I18N[lang]){ LANG=lang; applyLang(); }
+  const shot=q.get('shot');
+  save.name='TESTER'; $('name-input').value='TESTER';
+  if(shot==='select'){ showScreen('sc-select'); }
+  else if(shot==='battle'){
+    startBattle(OPPS[Math.min(OPPS.length-1, +q.get('opp')||0)]);
+    G.field=newField();
+    [[12,0],[11,0],[11,1]].forEach(([r,c])=>G.field[r][c]=1);
+    [[12,1],[12,2],[11,2],[10,2],[10,1]].forEach(([r,c])=>G.field[r][c]=2);
+    [[12,3],[11,3]].forEach(([r,c])=>G.field[r][c]=4);
+    G.field[12][4]=5; G.field[11][4]=5;
+    [[12,7],[11,7]].forEach(([r,c])=>G.field[r][c]=2);
+    [[12,9],[12,8],[11,9],[10,9]].forEach(([r,c])=>G.field[r][c]=1);
+    [[12,5],[12,6],[11,5]].forEach(([r,c])=>G.field[r][c]=3);
+    G.piece={r:2,c:5,rot:0,cols:[3,1]};
+    G.phase='play'; G.next[0]={r:0,c:4,rot:0,cols:[4,1]};
+    G.hold={r:0,c:4,rot:0,cols:[2,4]};
+    G.pend=[{lines:3,t:99999}];
+    O.f=newField();
+    [[12,0],[11,0],[12,1],[11,1],[10,1]].forEach(([r,c])=>O.f[r][c]=2);
+    [[12,3],[11,3],[12,4]].forEach(([r,c])=>O.f[r][c]=3);
+    O.f[11][4]=5; O.f[12][5]=5;
+    [[12,7],[11,7],[10,7],[12,6]].forEach(([r,c])=>O.f[r][c]=1);
+    [[12,9],[11,9],[11,8],[10,9]].forEach(([r,c])=>O.f[r][c]=4);
+    O.score=2340; O.chain=3; O.popT=100; O.pend=[2];
+    O.popping=[]; [[12,6],[11,7],[10,7],[12,7]].forEach(([r,c])=>O.popping.push([r,c,O.f[r][c]]));
+    O.phase='pop';
+    addFx(G.fx,12,3,'🤩'); addFx(G.fx,12,6,'💖'); addFx(G.fx,11,7,'✨'); addFx(G.fx,12,9,'👏');
+    addFx(G.fx,12,1,'🙄'); addFx(G.fx,11,2,'💢');
+    addFx(O.fx,12,0,'🎉'); addFx(O.fx,11,9,'😈'); addFx(O.fx,12,4,'😨');
+    for(const f of G.fx.concat(O.fx)){ f.max=5600; f.t=-3400; }
+    addTalk('good', tpl(pick(I18N[LANG].chain),{c:4}));
+    addTalk('bad', tpl(pick(I18N[LANG].gotG),{n:2}));
+    bubble(pick(I18N[LANG].praise)); bubble(pick(I18N[LANG].enemySend),'enemy');
+    $('opp2-chain').textContent='⚡3 '+chainLabel(3);
+    computePreview(); drawSmall(); updateStats();
+    for(let i=0;i<8;i++) stepGame(16);
+    try{
+      let dsm='ok'; try{ drawSmall(); }catch(e2){ dsm=String(e2); }
+      const eb=$('enemy-bubble');
+      if(q.get('touch')) $('touch').style.display='flex';
+      console.log('SHOTDBG '+JSON.stringify({dpr:DPR, iw:innerWidth, ih:innerHeight, coarse:matchMedia('(pointer:coarse)').matches, cv:[cv.width,cv.height], hold:!!G.hold, cell:CELL, drawSmallErr:dsm, eb:[eb.className, eb.textContent, eb.getBoundingClientRect().height]}));
+    }catch(e){ console.log('SHOTDBGERR '+e); }
+  }
+}
+
+/* ================= smoke test (?smoke=1) ================= */
+if(new URLSearchParams(location.search).get('smoke')==='1'){
+  window.onerror=(m)=>{ console.log('SMOKEERR '+m); };
+  try{
+    const fails=[];
+    const A=(name,cond)=>{ if(!cond) fails.push(name); };
+    save.name='SMOKE';
+    // --- simulated play for ~64s (passive player: lets the AI play live) ---
+    startBattle(OPPS[12]);
+    for(let i=0;i<4000 && !G.over;i++) stepGame(16);
+    const simEnd={over:G.over,ticks:G.time,oScore:O.score,oMaxChain:O.maxChain,oTopped:O.topped,gotGarbage:G.gotGarbage||0};
+    A('gotGarbage', (G.gotGarbage||0)>0);
+    A('aiPlayedLive', O.score>0);
+    // --- engine unit probes ---
+    startBattle(OPPS[0]);
+    // U1: findGroups
+    G.field=newField();
+    [[12,0],[12,1],[11,1],[11,2]].forEach(([r,c])=>G.field[r][c]=3);
+    A('find4', findGroups(G.field).length===1 && findGroups(G.field)[0].cells.length===4);
+    // U2: 2-chain resolution + attack
+    G.field=newField();
+    // X(3): col3 stack + (10,4). Y(2): (12,4)(11,4) + floating (9,3)(9,4) that fall and connect only after X pops.
+    [[12,3],[11,3],[10,3],[10,4]].forEach(([r,c])=>G.field[r][c]=3);
+    [[12,4],[11,4],[9,3],[9,4]].forEach(([r,c])=>G.field[r][c]=2);
+    G.field[12][0]=1;   // stray puyo so the board does not fully clear (no all-clear send)
+    G.chain=0;G.buri=0;G.score=0;G.lv=1;G.maxChain=0;G.everPopped=true;G.over=false;
+    beginPop(findGroups(G.field));
+    A('popPhase', G.phase==='pop' && G.popping.length===4);
+    let guard=0;
+    while(guard++<300 && G.phase!=='spawn' && G.phase!=='play'){
+      if(G.phase==='find'){ const g=findGroups(G.field); if(g.length) beginPop(g); else endResolveStep(); }
+      else if(G.phase==='pop'){ applyPopAndFall(); }
+      else if(G.phase==='fallf'){ G.fallMap=null; G.phase='find'; }
+      else break;
+    }
+    A('chain2', G.maxChain>=2);
+    A('buri8', G.buri===8);
+    A('score', G.score>0);
+    A('send2chainAtLv1', O.pend.reduce((a,b)=>a+b,0)===1);
+    // U3: garbage conversion
+    G.field=newField();
+    for(let c=0;c<4;c++) G.field[12][c]=3;
+    G.field[11][0]=5;
+    G.chain=0; G.over=false;
+    beginPop(findGroups(G.field)); applyPopAndFall();
+    const gv=G.field[11][0]||G.field[12][0];
+    A('garbageConvert', gv>=1 && gv<=4);
+    // U4: simChains & preview numbers
+    const sf=newField();
+    [[12,3],[11,3],[10,3],[10,4]].forEach(([r,c])=>sf[r][c]=3);
+    [[12,4],[11,4],[9,3],[9,4]].forEach(([r,c])=>sf[r][c]=2);
+    A('simChains', simChains(sf.map(r=>r.slice())).length>=2);
+    G.field=newField(); G.field[12][0]=1;G.field[12][1]=1;G.field[12][2]=1;
+    G.piece={r:0,c:0,rot:0,cols:[1,1]}; G.phase='play'; G.over=false;
+    computePreview();
+    A('preview', !!(G.preview && G.preview.steps.length>=1));
+    // U5: all clear bonus
+    G.field=newField(); G.piece=null; G.chain=1; G.score=0; G.everPopped=true; G.over=false;
+    endResolveStep();
+    A('allclear', G.score>=1210);
+    A('oppGarbage', O.pend.reduce((a,b)=>a+b,0)>=2);
+    // U6: chain-seeking AI plays live on high difficulty and rarely ever single-pops
+    startBattle(OPPS[23]);
+    G.over=false;
+    // immortal dummy player: bottom rows are cleared periodically so the AI gets a long session
+    for(let i=0;i<9000 && !O.topped && !G.over;i++){
+      if(i%64===0){ for(let r=0;r<=5;r++) for(let c=0;c<COLS;c++) G.field[r][c]=0; }
+      stepGame(16);
+    }
+    const u6={t:G.time,oScore:O.score,oMaxChain:O.maxChain,oPops:O.pops||0,oSingles:O.singles||0,oTopped:O.topped,go:G.over};
+    A('aiChains', O.maxChain>=3);
+    A('aiFewSingles', (O.singles||0) <= Math.max(2, Math.ceil((O.pops||0)*0.5)));
+    // planner probe: 2x2 red under a 2-high yellow stack → placing 2 yellows on top must yield a 2-chain
+    {
+      O.f=newField();
+      [[12,0],[12,1],[11,0],[11,1]].forEach(([r,c])=>O.f[r][c]=3);
+      [[10,0],[10,1]].forEach(([r,c])=>O.f[r][c]=2);
+      O.opp=OPPS[23];
+      const plan=aiPlan({cols:[2,2]}, {cols:[1,4]});
+      A('aiPlansChain', !!plan && plan.chain>=2);
+    // U7: garbage sent by the player rains down from above onto the opponent field
+    O.f=newField(); O.pend=[2]; O.phase='spawn'; O.timer=0; O.topped=false;
+    spawnOpp();
+    let gg=0; while(O.phase==='gfall' && gg++<200) tickOpp(16);
+    A('oppGotGarbage', O.f[12].every(v=>v===5) && O.f[11].every(v=>v===5) && O.pend.length===0);
+    // U7b: garbage that cannot land above the stack → opponent loses
+    O.f=newField();
+    for(let r=1;r<ROWS;r++) O.f[r][0]=3;          // column 0 filled up to row 1
+    O.pend=[1]; O.phase='spawn'; O.timer=0; O.topped=false;
+    spawnOpp();
+    A('oppGarbagePushOut', O.topped===true);
+    // U9: garbage received by the player rains down from above and piles column-by-column
+    G.field=newField();
+    [[12,0],[11,0]].forEach(([r,c])=>G.field[r][c]=3);
+    G.pend=[{lines:2, t:0}]; G.phase='spawn'; G.over=false; G.piece=null;
+    spawnPiece();
+    A('playerGfallPhase', G.phase==='gfall' && !!G.gfall && G.gfall.lines===2);
+    let pg=0; while(G.phase==='gfall' && pg++<200) stepGame(16);
+    A('playerGarbageFromTop', G.field[10][0]===5 && G.field[9][0]===5 && G.field[11][0]===3 && G.field[12][0]===3);
+    A('playerGarbagePerColumn', G.field[12][5]===5 && G.field[11][5]===5 && G.field[10][5]===0);
+    A('playerGfallSpawned', G.phase==='play' && !!G.piece);
+    // U8: field puyos react with emoji bubbles (boo on bare lock, cheer on pop)
+    startBattle(OPPS[1]);
+    G.field=newField(); G.piece={r:11,c:5,rot:0,cols:[1,2]}; G.phase='play'; G.fx=[]; G.over=false;
+    hardDrop();
+    A('missLockFx', G.fx.length>=2);
+    G.fx=[]; G.field=newField();
+    [[12,3],[11,3],[10,3],[10,4]].forEach(([r,c])=>G.field[r][c]=3);
+    G.chain=0; G.over=false;
+    beginPop(findGroups(G.field));
+    A('popCheerFx', G.fx.length>=1);
+    }
+    // U10: chigiri (splitting gravity) drops unsupported half of a locked pair
+    G.field=newField();
+    G.field[12][4]=1; G.field[11][4]=1;
+    G.piece={r:10,c:4,rot:0,cols:[2,3]}; G.phase='play'; G.over=false;
+    lockPiece();
+    A('chigiriMoved', G.phase==='fallf' && G.field[10][4]===2 && G.field[12][5]===3 && G.field[10][5]===0);
+    // U11: garbage offset (相殺) cancels pending incoming ojama before sending remainder
+    G.field=newField(); O.pend=[];
+    G.pend=[{lines:2,t:99999}];
+    G.chain=4; G.lv=1; G.everPopped=true; G.over=false; G.field[12][0]=1;
+    endResolveStep(); // 4-chain at lv1 sends 4 -> cancels 2 pending, sends 2 to O
+    A('offsetCancelsPending', G.pend.length===0 && O.pend.reduce((a,b)=>a+b,0)===2);
+    // U12: rotation ceiling kick at row 0 & floor kick at row 12
+    G.field=newField(); G.piece={r:0,c:4,rot:0,cols:[1,2]}; G.phase='play'; G.over=false;
+    tryRotate(-1); // rot 3 needs (r-1,c) -> ceiling kick shifts r to 1
+    A('ceilingKick', G.piece.rot===3 && G.piece.r===1);
+    G.piece={r:12,c:4,rot:0,cols:[1,2]};
+    tryRotate(1); // rot 1 needs (r+1,c) -> floor kick shifts r to 11
+    A('floorKick', G.piece.rot===1 && G.piece.r===11);
+    // U13: rankText localization
+    const prevL=LANG;
+    LANG='ja'; const rJa=rankText(0);
+    LANG='en'; const rEn=rankText(0)+','+rankText(1)+','+rankText(2)+','+rankText(3);
+    LANG='zh'; const rZh=rankText(0);
+    LANG=prevL;
+    A('rankTextI18n', rJa==='1位' && rEn==='1st,2nd,3rd,4th' && rZh==='第1名');
+    // U6: top-out loss on spawn
+    G.field=newField(); G.field[0][4]=3; G.over=false; G.phase='spawn';
+    spawnPiece();
+    A('topoutLose', G.over===true);
+    // --- result screen ---
+    G.over=false; endBattle(true);
+    const res=$('sc-result'); res.classList.remove('hidden');
+    console.log('SMOKE '+JSON.stringify({
+      simEnd, u6, fails,
+      resShown:!res.classList.contains('hidden'),
+      rankRows:document.getElementById('res-rank').children.length,
+      talk:document.getElementById('talk-list').children.length,
+      savedScores:save.scores.length, savedRec:save.rec[OPPS[0].id]
+    }));
+    document.title = fails.length? 'SMOKE-FAIL' : 'SMOKE-DONE';
+  }catch(e){ console.log('SMOKEERR '+((e&&e.stack)||e)); document.title='SMOKE-FAIL'; }
+}
+</script>
+</body>
+</html>
